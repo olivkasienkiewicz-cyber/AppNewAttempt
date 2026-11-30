@@ -12,9 +12,9 @@ export const REMINDER_DELAY_HOURS = 48;
 // Move it earlier if you want the job to chase older unpaid classes too.
 export const REMINDERS_START_DATE = '2026-11-15';
 
-// Only outcomes where the family actually owes money (same list as the
-// payout-eligible outcomes in slot-outcome.ts).
-const PAYABLE_OUTCOMES = ['completed', 'student_absence', 'moved_outside_policy'];
+// Only classes the tutor marked as completed are reminded for now.
+// Add 'student_absence' / 'moved_outside_policy' here to chase those too.
+const PAYABLE_OUTCOMES = ['completed'];
 
 type ReminderItem = {
   slotIds: string[]; // every slot this reminder covers (marked as reminded)

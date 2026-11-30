@@ -5,23 +5,44 @@ import { runPaymentReminders } from '@/lib/payment-reminders';
 
 export const dynamic = 'force-dynamic';
 
-// Runs once a day via Vercel Cron (see vercel.json). When the CRON_SECRET
-// env var is set, Vercel sends it as "Authorization: Bearer <CRON_SECRET>".
+// Runs once a day via Vercel Cron (see vercel.json).
 //
-// The admin can also open this URL in a browser while logged in:
-//   /api/cron/payment-reminders?dry=1   -> preview who WOULD be emailed
-//   /api/cron/payment-reminders         -> run it now
+// Who may call it:
+//  - Vercel Cron. If the CRON_SECRET env var is set, Vercel sends it as
+//    "Authorization: Bearer <CRON_SECRET>" and only that is accepted. If it
+//    isn't set, the cron's "vercel-cron" user agent is accepted instead, so
+//    the job still runs. That fallback is safe enough because the job only
+//    sends reminders that are already due, each one once, and a cron caller
+//    only gets counts back, never family emails. Set CRON_SECRET to lock it.
+//  - The admin, logged in, from a browser:
+//      /api/cron/payment-reminders?dry=1   -> preview who WOULD be emailed
+//      /api/cron/payment-reminders         -> run it now
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
-  const isCron = !!secret && req.headers.get('authorization') === `Bearer ${secret}`;
+  const isCron = secret
+    ? req.headers.get('authorization') === `Bearer ${secret}`
+    : (req.headers.get('user-agent') ?? '').startsWith('vercel-cron');
+
+  let isAdmin = false;
   if (!isCron) {
     const session = await auth();
-    if (session?.user?.email !== ADMIN_EMAIL) {
+    isAdmin = session?.user?.email === ADMIN_EMAIL;
+    if (!isAdmin) {
       return NextResponse.json({ error: 'forbidden' }, { status: 403 });
     }
   }
 
   const dryRun = new URL(req.url).searchParams.get('dry') === '1';
   const result = await runPaymentReminders({ dryRun });
+
+  if (!isAdmin) {
+    // Cron callers only see counts, never who was emailed.
+    return NextResponse.json({
+      dryRun: result.dryRun,
+      skipped: result.skipped,
+      recipients: result.recipients.length,
+      sent: result.sent,
+    });
+  }
   return NextResponse.json(result);
 }
