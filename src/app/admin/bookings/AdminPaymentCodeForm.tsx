@@ -7,8 +7,10 @@ import { MAX_SESSIONS_PER_CODE } from '@/lib/payment';
 export type PayableStudent = {
   id: string;
   name: string;
-  // Unpaid classes that have no payment code yet, soonest first.
-  classes: { id: string; date: string; amount: number }[];
+  // Unpaid classes with no live payment code, soonest first. `hadCode` marks
+  // ones still pointing at an old code that was already closed.
+  classes: { id: string; date: string; amount: number; hadCode: boolean }[];
+  pending: { batchId: string; reference: string; amount: number; dates: string[] }[];
 };
 
 const fieldClass = 'w-full rounded border border-border bg-background px-2 py-1.5 text-sm';
@@ -34,9 +36,27 @@ export function AdminPaymentCodeForm({ students }: { students: PayableStudent[] 
   const chosen = student?.classes.slice(0, size) ?? [];
   const total = chosen.reduce((sum, c) => sum + c.amount, 0);
 
+  async function unlock(code: PayableStudent['pending'][number]) {
+    const ok = window.confirm(
+      `Cancel the pending payment ${code.reference}? Only do this if the money has not arrived.`
+    );
+    if (!ok) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/payment-batches/${code.batchId}/release`, { method: 'POST' });
+      if (!res.ok) throw new Error('failed');
+      router.refresh();
+    } catch {
+      setMessage({ tone: 'error', text: "Couldn't unlock. Payments with a discount code or an already-paid class can't be unlocked." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy || !student) return;
+    if (busy || !student || max === 0) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -51,7 +71,6 @@ export function AdminPaymentCodeForm({ students }: { students: PayableStudent[] 
         tone: 'ok',
         text: `Code ${data.payment.referenceCode} created: ${data.payment.amount.toFixed(2)} PLN. Payment details emailed to the family and to you.`,
       });
-      setStudentId('');
       setCount(1);
       router.refresh();
     } catch {
@@ -65,7 +84,7 @@ export function AdminPaymentCodeForm({ students }: { students: PayableStudent[] 
     <form onSubmit={submit} className="mb-6 rounded-lg border border-border p-3">
       <h2 className="text-sm font-semibold">Create a payment code</h2>
       <p className="mb-3 text-xs text-muted-foreground">
-        For booked, unpaid classes without a code. If a class already has one, use Unlock payment below first.
+        For booked, unpaid classes without a pending code. To redo a pending code, unlock it first.
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label>
@@ -75,10 +94,10 @@ export function AdminPaymentCodeForm({ students }: { students: PayableStudent[] 
             onChange={(e) => { setStudentId(e.target.value); setCount(1); setMessage(null); }}
             className={fieldClass}
           >
-            <option value="">{students.length === 0 ? 'Nobody has classes without a code' : 'Pick a student'}</option>
+            <option value="">{students.length === 0 ? 'Nobody has unpaid classes' : 'Pick a student'}</option>
             {students.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} ({s.classes.length})
+                {s.name} ({s.classes.length} to code, {s.pending.length} pending)
               </option>
             ))}
           </select>
@@ -89,21 +108,40 @@ export function AdminPaymentCodeForm({ students }: { students: PayableStudent[] 
             type="number"
             min={1}
             max={max || 1}
-            value={student ? size : ''}
-            disabled={!student}
+            value={max > 0 ? size : ''}
+            disabled={max === 0}
             onChange={(e) => setCount(Math.floor(Number(e.target.value)) || 1)}
             className={fieldClass}
           />
         </label>
       </div>
-      {student && (
+      {student && max > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">
           {chosen.map((c) => ddmm(c.date)).join(', ')} · {total.toFixed(2)} PLN
         </p>
       )}
+      {chosen.some((c) => c.hadCode) && (
+        <p className="mt-1 text-xs text-amber-700">
+          Some of these were under a code already closed. Check that no money arrived for them first.
+        </p>
+      )}
+      {student && student.pending.length > 0 && (
+        <ul className="mt-2 space-y-1 text-xs">
+          {student.pending.map((code) => (
+            <li key={code.batchId} className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Pending {code.reference} · {code.amount.toFixed(2)} PLN · {code.dates.map(ddmm).join(', ')}
+              </span>
+              <button type="button" disabled={busy} onClick={() => void unlock(code)} className="font-medium text-[#16B8A7] hover:underline disabled:opacity-50">
+                Unlock
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <button
         type="submit"
-        disabled={!student || busy}
+        disabled={max === 0 || busy}
         className="mt-3 rounded bg-black px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
       >
         {busy ? 'Creating…' : 'Create code and email it'}

@@ -1,19 +1,17 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import { toast } from 'sonner';
 import { MessageCircle } from 'lucide-react';
-import { useAppState, refreshState, createPaymentBatch, type Slot } from '@/lib/store';
+import { useAppState, refreshState, type Slot } from '@/lib/store';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/brand/page-header';
 import { MobileTabBar } from '@/components/brand/mobile-tab-bar';
 import { EmptyState } from '@/components/brand/empty-state';
-import { referenceCodeForSlot, amountForSlot, BANK_DETAILS, MAX_SESSIONS_PER_CODE } from '@/lib/payment';
-
-type PendingBatch = { id: string; referenceCode: string; amount: number; currency: string; dates: string[] };
+import { referenceCodeForSlot, amountForSlot, BANK_DETAILS } from '@/lib/payment';
+import { PaymentCodes, usePendingCodes } from '@/components/payment-codes';
 
 function startDateTime(date: string, time: string): Date {
   const [y, m, d] = date.split('-').map(Number);
@@ -48,44 +46,12 @@ export default function ParentDashboardPage() {
       .sort((a, b) => a.date === b.date ? a.startTime.localeCompare(b.startTime) : a.date.localeCompare(b.date));
   }, [state.slots, effectiveBookingOwnerId]);
 
-  const eligibleOrdered = useMemo(
-    () => bookings.filter((s) => s.paymentStatus === 'unpaid' && !s.paymentBatchId),
-    [bookings]
-  );
-
-  const [pendingBatches, setPendingBatches] = useState<PendingBatch[]>([]);
-  // Changes whenever this student's sessions change, so the list is re-fetched.
-  const paymentKey = Object.values(state.slots)
-    .filter((s) => s.bookedByStudentId === effectiveBookingOwnerId)
-    .map((s) => `${s.id}:${s.paymentStatus}:${s.paymentBatchId}`)
-    .sort()
-    .join('|');
-  useEffect(() => {
-    if (!effectiveBookingOwnerId) return;
-    let ignore = false;
-    fetch(`/api/payment-batches?studentId=${effectiveBookingOwnerId}`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data: PendingBatch[]) => { if (!ignore) setPendingBatches(data); })
-      .catch(() => {});
-    return () => { ignore = true; };
-  }, [effectiveBookingOwnerId, paymentKey]);
-
-  // How many of the soonest unpaid sessions one payment code should cover.
-  const [payCount, setPayCount] = useState(1);
-  const maxPay = Math.min(eligibleOrdered.length, MAX_SESSIONS_PER_CODE);
-  const paySize = Math.min(Math.max(payCount, 1), maxPay);
-  const payTotal = eligibleOrdered
-    .slice(0, paySize)
-    .reduce((sum, s) => sum + (s.amount ?? amountForSlot(s.durationMinutes, s.subject)), 0);
+  const { pending, hasLiveCode } = usePendingCodes(effectiveBookingOwnerId, bookings);
 
   const [cancelTarget, setCancelTarget] = useState<Slot | null>(null);
   const [moveTarget, setMoveTarget] = useState<Slot | null>(null);
   const [busy, setBusy] = useState(false);
   const [revealedId, setRevealedId] = useState<string | null>(null);
-  const [creatingBatch, setCreatingBatch] = useState(false);
-  const [batchPayment, setBatchPayment] = useState<{ referenceCode: string; amount: number; currency: string; discountApplied?: boolean; discountCode?: string | null } | null>(null);
-  const [discountCode, setDiscountCode] = useState('');
-  const [discountError, setDiscountError] = useState<string | null>(null);
 
   const moveOptions = useMemo<Slot[]>(() => {
     if (!moveTarget) return [];
@@ -95,39 +61,6 @@ export default function ParentDashboardPage() {
       .filter((s) => startDateTime(s.date, s.startTime).getTime() > now.getTime())
       .sort((a, b) => a.date === b.date ? a.startTime.localeCompare(b.startTime) : a.date.localeCompare(b.date));
   }, [moveTarget, state.slots]);
-
-  const handlePayBatch = async (size: number) => {
-    if (!effectiveBookingOwnerId || eligibleOrdered.length < size) return;
-    const slotIds = eligibleOrdered.slice(0, size).map((s) => s.id);
-    setCreatingBatch(true);
-    setDiscountError(null);
-    try {
-      const result = await createPaymentBatch(slotIds, effectiveBookingOwnerId, discountCode.trim() || undefined);
-      setBatchPayment(result.payment);
-      if (discountCode.trim() && result.payment.discountApplied) {
-        toast.success(`Code ${result.payment.discountCode} applied`);
-      }
-      setDiscountCode('');
-      await refreshState();
-    } catch (err) {
-      const messages: Record<string, string> = {
-        discount_code_not_found: "That code isn't valid.",
-        discount_code_already_used: 'That code has already been used.',
-        discount_code_not_valid_for_batches: "That code can't be used on combined payments.",
-        discount_code_own_referral: "You can't use your own referral code.",
-        discount_code_new_students_only: 'Referral codes are for new students only.',
-        discount_code_expired: 'That code has expired.',
-      };
-      const errorCode = (err as { body?: { error?: string } })?.body?.error;
-      if (errorCode && messages[errorCode]) {
-        setDiscountError(messages[errorCode]);
-      } else {
-        toast.error("Couldn't create the payment — try again.");
-      }
-    } finally {
-      setCreatingBatch(false);
-    }
-  };
 
   const confirmCancel = async () => {
     if (!cancelTarget) return;
@@ -212,80 +145,8 @@ export default function ParentDashboardPage() {
         )}
       </div>
 
-      {eligibleOrdered.length > 0 && (
-        <div className="mb-4 rounded-lg border border-border bg-muted/30 px-4 py-3">
-          <p className="mb-2 text-sm text-muted-foreground">
-            How many sessions do you want to pay for? (up to {maxPay})
-          </p>
-          <div className="flex items-center gap-3">
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-11 w-11 sm:h-8 sm:w-8"
-              aria-label="One session fewer"
-              disabled={paySize <= 1 || creatingBatch}
-              onClick={() => setPayCount(paySize - 1)}
-            >
-              −
-            </Button>
-            <span className="min-w-6 text-center text-base font-medium text-foreground" aria-live="polite">{paySize}</span>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-11 w-11 sm:h-8 sm:w-8"
-              aria-label="One session more"
-              disabled={paySize >= maxPay || creatingBatch}
-              onClick={() => setPayCount(paySize + 1)}
-            >
-              +
-            </Button>
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {eligibleOrdered.slice(0, paySize).map((s) => formatDayLabel(s.date)).join(', ')} · {payTotal} PLN before any discount
-          </p>
-          <Button
-            size="sm"
-            className="mt-3 h-11 w-full sm:h-8"
-            disabled={creatingBatch}
-            onClick={() => void handlePayBatch(paySize)}
-          >
-            {creatingBatch ? 'Creating…' : 'Get payment code'}
-          </Button>
-          <div className="mt-3 flex gap-2">
-            <Input
-              type="text"
-              value={discountCode}
-              onChange={(e) => { setDiscountCode(e.target.value); if (discountError) setDiscountError(null); }}
-              placeholder="Discount code (optional)"
-              className="h-11 flex-1 text-base sm:h-9 sm:text-sm"
-            />
-          </div>
-          {discountError && <p className="mt-1 text-xs text-destructive">{discountError}</p>}
-        </div>
-      )}
-
-      {pendingBatches.length > 0 && (
-        <div className="mb-4 rounded-lg border border-border px-4 py-3">
-          <p className="text-sm font-medium text-foreground">Payments awaiting confirmation</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            If you&apos;ve already sent a transfer, there&apos;s nothing else to do. We confirm payments by hand.
-            To change how you pay, contact us.
-          </p>
-          <ul className="mt-2 space-y-2">
-            {pendingBatches.map((batch) => (
-              <li key={batch.id} className="space-y-1 break-words rounded-md border border-border p-3 text-xs">
-                <p><span className="text-muted-foreground">Reference: </span>{batch.referenceCode}</p>
-                <p><span className="text-muted-foreground">Amount: </span>{batch.amount} {batch.currency}</p>
-                <p><span className="text-muted-foreground">Sessions: </span>{batch.dates.join(', ')}</p>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-2 space-y-1 text-xs">
-            <p><span className="text-muted-foreground">Account holder: </span>{BANK_DETAILS.accountHolder}</p>
-            <p><span className="text-muted-foreground">IBAN: </span>{BANK_DETAILS.iban}</p>
-            <p><span className="text-muted-foreground">Bank: </span>{BANK_DETAILS.bankName}</p>
-          </div>
-        </div>
+      {effectiveBookingOwnerId && (
+        <PaymentCodes ownerId={effectiveBookingOwnerId} slots={bookings} pending={pending} hasLiveCode={hasLiveCode} />
       )}
 
       {bookings.length === 0 ? (
@@ -321,14 +182,14 @@ export default function ParentDashboardPage() {
                 <p className="mt-1 text-xs">
                   {slot.paymentStatus === 'paid' ? (
                     <span className="text-success">Paid</span>
-                  ) : slot.paymentBatchId ? (
-                    <span className="text-muted-foreground">Included in a pending batch payment</span>
+                  ) : hasLiveCode(slot) ? (
+                    <span className="text-muted-foreground">Included in a payment awaiting confirmation</span>
                   ) : (
                     <span className="text-warning">Unpaid</span>
                   )}
                 </p>
 
-                {slot.paymentStatus === 'unpaid' && !slot.paymentBatchId && (
+                {slot.paymentStatus === 'unpaid' && !hasLiveCode(slot) && (
                   <div className="mt-2">
                     <button
                       type="button"
@@ -357,28 +218,6 @@ export default function ParentDashboardPage() {
             );
           })}
         </ul>
-      )}
-
-      {batchPayment && (
-        <div className="fixed inset-0 z-50 flex overflow-y-auto bg-black/40 px-4 py-6">
-          <div className="m-auto w-full max-w-sm rounded-xl bg-background p-6 shadow-xl">
-            <h2 className="font-display text-2xl text-foreground">Payment created</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Please transfer payment using the details below to cover the selected sessions.
-            </p>
-            {batchPayment.discountApplied && (
-              <p className="mt-2 text-sm text-[#16B8A7]">Discount code {batchPayment.discountCode} applied!</p>
-            )}
-            <div className="mt-4 space-y-2 break-words rounded-lg border border-border p-4 text-sm">
-              <p><span className="text-muted-foreground">Reference: </span>{batchPayment.referenceCode}</p>
-              <p><span className="text-muted-foreground">Amount: </span>{batchPayment.amount} {batchPayment.currency}</p>
-              <p><span className="text-muted-foreground">Account holder: </span>{BANK_DETAILS.accountHolder}</p>
-              <p><span className="text-muted-foreground">IBAN: </span>{BANK_DETAILS.iban}</p>
-              <p><span className="text-muted-foreground">Bank: </span>{BANK_DETAILS.bankName}</p>
-            </div>
-            <Button className="mt-6 w-full" onClick={() => setBatchPayment(null)}>Done</Button>
-          </div>
-        </div>
       )}
 
       {cancelTarget && (

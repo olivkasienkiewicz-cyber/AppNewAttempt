@@ -22,7 +22,12 @@ export async function GET(req: Request) {
 
   const rows = await sql`
     SELECT b.id, b.reference_code, b.amount, b.currency,
-           array_agg(to_char(s.date, 'DD.MM.YYYY') ORDER BY s.date, s.start_time) AS dates
+           array_agg(to_char(s.date, 'DD.MM.YYYY') ORDER BY s.date, s.start_time) AS dates,
+           -- Same conditions the release route applies to families.
+           (b.discount_code IS NULL
+             AND bool_and(((s.date + s.start_time::time) AT TIME ZONE 'Europe/Warsaw') > now())
+             AND NOT EXISTS (SELECT 1 FROM slots p WHERE p.payment_batch_id = b.id AND p.payment_status = 'paid')
+           ) AS cancellable
     FROM payment_batches b
     JOIN slots s ON s.payment_batch_id = b.id
       AND s.booked_by_student_id = b.student_id
@@ -40,6 +45,7 @@ export async function GET(req: Request) {
       amount: Number(r.amount),
       currency: r.currency as string,
       dates: r.dates as string[],
+      cancellable: Boolean(r.cancellable),
     }))
   );
 }
@@ -79,8 +85,14 @@ export async function POST(req: Request) {
     SELECT * FROM slots
     WHERE id = ANY(${slotIds})
       AND booked_by_student_id = ${studentId}
+      AND status = 'booked'
       AND payment_status = 'unpaid'
-      AND payment_batch_id IS NULL
+      -- No live code. An unpaid class still pointing at an old, closed code
+      -- (e.g. confirmed, then marked unpaid) can get a new one.
+      AND (
+        payment_batch_id IS NULL
+        OR payment_batch_id NOT IN (SELECT id FROM payment_batches WHERE status = 'unpaid')
+      )
   `;
   if (rows.length !== slotIds.length) {
     return NextResponse.json({ error: 'slots_not_eligible' }, { status: 409 });

@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/brand/page-header';
 import { EmptyState } from '@/components/brand/empty-state';
 import { SlotRequestModal } from '@/components/SlotRequestModal';
 import { referenceCodeForSlot, amountForSlot, BANK_DETAILS } from '@/lib/payment';
+import { PaymentCodes, usePendingCodes } from '@/components/payment-codes';
 
 function toMinutes(t: string): number {
   const [h, m] = t.split(':').map(Number);
@@ -50,6 +51,10 @@ export default function StudentBookingsPage() {
       .filter((s) => startDateTime(s.date, s.startTime).getTime() > now.getTime())
       .sort((a, b) => a.date === b.date ? a.startTime.localeCompare(b.startTime) : a.date.localeCompare(b.date));
   }, [state.slots, currentUser]);
+
+  // Students with a linked parent don't pay themselves, so nothing is loaded.
+  const payerId = currentUser && showPaymentDetails ? currentUser.id : null;
+  const { pending, hasLiveCode } = usePendingCodes(payerId, myBookings);
 
   const [cancelTarget, setCancelTarget] = useState<Slot | null>(null);
   const [moveTarget, setMoveTarget] = useState<Slot | null>(null);
@@ -135,6 +140,10 @@ export default function StudentBookingsPage() {
         <h1 className="font-display text-4xl text-foreground">My bookings</h1>
       </div>
 
+      {payerId && (
+        <PaymentCodes ownerId={payerId} slots={myBookings} pending={pending} hasLiveCode={hasLiveCode} />
+      )}
+
       {myBookings.length === 0 ? (
         <EmptyState>You don&apos;t have any upcoming sessions booked yet.</EmptyState>
       ) : (
@@ -159,13 +168,15 @@ export default function StudentBookingsPage() {
                   <p className="mt-1 text-xs">
                     {slot.paymentStatus === 'paid' ? (
                       <span className="text-success">Paid</span>
+                    ) : hasLiveCode(slot) ? (
+                      <span className="text-muted-foreground">Included in a payment awaiting confirmation</span>
                     ) : (
                       <span className="text-warning">Unpaid</span>
                     )}
                   </p>
                 )}
 
-                {showPaymentDetails && slot.paymentStatus === 'unpaid' && (
+                {showPaymentDetails && slot.paymentStatus === 'unpaid' && !hasLiveCode(slot) && (
                   <div className="mt-2">
                     <button
                       type="button"
@@ -177,7 +188,7 @@ export default function StudentBookingsPage() {
                     {isRevealed && (
                       <div className="mt-2 space-y-1 rounded-md border border-border p-3 text-xs">
                         <p><span className="text-muted-foreground">Reference: </span>{referenceCodeForSlot(slot.id)}</p>
-                        <p><span className="text-muted-foreground">Amount: </span>{amountForSlot(slot.durationMinutes, slot.subject)} PLN</p>
+                        <p><span className="text-muted-foreground">Amount: </span>{slot.amount ?? amountForSlot(slot.durationMinutes, slot.subject)} PLN</p>
                         <p><span className="text-muted-foreground">Account holder: </span>{BANK_DETAILS.accountHolder}</p>
                         <p><span className="text-muted-foreground">IBAN: </span>{BANK_DETAILS.iban}</p>
                         <p><span className="text-muted-foreground">Bank: </span>{BANK_DETAILS.bankName}</p>
