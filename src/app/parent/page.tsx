@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import { toast } from 'sonner';
@@ -14,6 +14,8 @@ import { EmptyState } from '@/components/brand/empty-state';
 import { referenceCodeForSlot, amountForSlot, BANK_DETAILS } from '@/lib/payment';
 
 const BATCH_SIZES = [1, 4, 12] as const;
+
+type PendingBatch = { id: string; referenceCode: string; amount: number; currency: string; dates: string[] };
 
 function startDateTime(date: string, time: string): Date {
   const [y, m, d] = date.split('-').map(Number);
@@ -52,6 +54,23 @@ export default function ParentDashboardPage() {
     () => bookings.filter((s) => s.paymentStatus === 'unpaid' && !s.paymentBatchId),
     [bookings]
   );
+
+  const [pendingBatches, setPendingBatches] = useState<PendingBatch[]>([]);
+  // Changes whenever this student's sessions change, so the list is re-fetched.
+  const paymentKey = Object.values(state.slots)
+    .filter((s) => s.bookedByStudentId === effectiveBookingOwnerId)
+    .map((s) => `${s.id}:${s.paymentStatus}:${s.paymentBatchId}`)
+    .sort()
+    .join('|');
+  useEffect(() => {
+    if (!effectiveBookingOwnerId) return;
+    let ignore = false;
+    fetch(`/api/payment-batches?studentId=${effectiveBookingOwnerId}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: PendingBatch[]) => { if (!ignore) setPendingBatches(data); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, [effectiveBookingOwnerId, paymentKey]);
 
   const [cancelTarget, setCancelTarget] = useState<Slot | null>(null);
   const [moveTarget, setMoveTarget] = useState<Slot | null>(null);
@@ -207,6 +226,11 @@ export default function ParentDashboardPage() {
               );
             })}
           </div>
+          {BATCH_SIZES.some((size) => eligibleOrdered.length < size) && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Sessions not yet in a payment: {eligibleOrdered.length}. Greyed-out options need more than that.
+            </p>
+          )}
           <div className="mt-3 flex gap-2">
             <Input
               type="text"
@@ -217,6 +241,30 @@ export default function ParentDashboardPage() {
             />
           </div>
           {discountError && <p className="mt-1 text-xs text-destructive">{discountError}</p>}
+        </div>
+      )}
+
+      {pendingBatches.length > 0 && (
+        <div className="mb-4 rounded-lg border border-border px-4 py-3">
+          <p className="text-sm font-medium text-foreground">Payments awaiting confirmation</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            If you&apos;ve already sent a transfer, there&apos;s nothing else to do. We confirm payments by hand.
+            To change how you pay, contact us.
+          </p>
+          <ul className="mt-2 space-y-2">
+            {pendingBatches.map((batch) => (
+              <li key={batch.id} className="space-y-1 break-words rounded-md border border-border p-3 text-xs">
+                <p><span className="text-muted-foreground">Reference: </span>{batch.referenceCode}</p>
+                <p><span className="text-muted-foreground">Amount: </span>{batch.amount} {batch.currency}</p>
+                <p><span className="text-muted-foreground">Sessions: </span>{batch.dates.join(', ')}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 space-y-1 text-xs">
+            <p><span className="text-muted-foreground">Account holder: </span>{BANK_DETAILS.accountHolder}</p>
+            <p><span className="text-muted-foreground">IBAN: </span>{BANK_DETAILS.iban}</p>
+            <p><span className="text-muted-foreground">Bank: </span>{BANK_DETAILS.bankName}</p>
+          </div>
         </div>
       )}
 

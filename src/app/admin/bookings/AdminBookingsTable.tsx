@@ -185,6 +185,20 @@ export function AdminBookingsTable({ bookings }: { bookings: AdminBooking[] }) {
     );
   }
 
+  function releaseBatch(b: AdminBooking) {
+    if (!b.batchId) return;
+    const ok = window.confirm(
+      `Cancel the pending payment ${b.reference}? All its classes can then be paid for again. Only do this if the money has not arrived.`
+    );
+    if (!ok) return;
+    return run(
+      b.id,
+      `/api/payment-batches/${b.batchId}/release`,
+      { method: 'POST' },
+      "Couldn't unlock. Payments with a discount code or an already-paid class can't be unlocked."
+    );
+  }
+
   function setOutcome(b: AdminBooking, outcomeStatus: OutcomeStatus) {
     return run(
       b.id,
@@ -223,9 +237,14 @@ export function AdminBookingsTable({ bookings }: { bookings: AdminBooking[] }) {
     if (b.batchId && b.batchStatus === 'unpaid') {
       const size = batchSizes.get(b.batchId) ?? 1;
       return (
-        <button type="button" disabled={busy} onClick={() => confirmBatch(b)} className={`${btn} bg-[#16B8A7] text-white`}>
-          {busy ? 'Confirming…' : `Confirm bundle (${size} ${size === 1 ? 'class' : 'classes'})`}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" disabled={busy} onClick={() => releaseBatch(b)} className={link}>
+            Unlock payment
+          </button>
+          <button type="button" disabled={busy} onClick={() => confirmBatch(b)} className={`${btn} bg-[#16B8A7] text-white`}>
+            {busy ? 'Saving…' : `Confirm bundle (${size} ${size === 1 ? 'class' : 'classes'})`}
+          </button>
+        </div>
       );
     }
     return (

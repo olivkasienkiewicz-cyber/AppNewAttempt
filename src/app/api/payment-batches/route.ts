@@ -8,6 +8,42 @@ import { isSelfOrLinkedParent } from '@/lib/parent-access';
 import { redeemDiscountCode } from '@/lib/discount';
 import { randomUUID } from 'crypto';
 
+// Pending (not yet confirmed) batch payments for a student, so the payer can
+// still see the reference and amount after closing the confirmation popup.
+export async function GET(req: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'unauthenticated' }, { status: 401 });
+  }
+  const studentId = new URL(req.url).searchParams.get('studentId') || session.user.id;
+  if (!(await isSelfOrLinkedParent(session.user.id, studentId))) {
+    return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  }
+
+  const rows = await sql`
+    SELECT b.id, b.reference_code, b.amount, b.currency,
+           array_agg(to_char(s.date, 'DD.MM.YYYY') ORDER BY s.date, s.start_time) AS dates
+    FROM payment_batches b
+    JOIN slots s ON s.payment_batch_id = b.id
+      AND s.booked_by_student_id = b.student_id
+      AND s.status = 'booked'
+      AND s.payment_status = 'unpaid'
+    WHERE b.student_id = ${studentId} AND b.status = 'unpaid'
+    GROUP BY b.id
+    ORDER BY min(s.date)
+  `;
+
+  return NextResponse.json(
+    rows.map((r) => ({
+      id: r.id as string,
+      referenceCode: r.reference_code as string,
+      amount: Number(r.amount),
+      currency: r.currency as string,
+      dates: r.dates as string[],
+    }))
+  );
+}
+
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
