@@ -5,14 +5,16 @@ import { runPaymentReminders } from '@/lib/payment-reminders';
 
 export const dynamic = 'force-dynamic';
 
-// Runs once a day via Vercel Cron (see vercel.json).
+// Runs once a day via Vercel Cron (see vercel.json). Each run only emails
+// families whose unpaid class is due: first reminder 48h after the class,
+// then again every 2 days until it's marked paid (see payment-reminders.ts).
 //
 // Who may call it:
 //  - Vercel Cron. If the CRON_SECRET env var is set, Vercel sends it as
 //    "Authorization: Bearer <CRON_SECRET>" and only that is accepted. If it
 //    isn't set, the cron's "vercel-cron" user agent is accepted instead, so
 //    the job still runs. That fallback is safe enough because the job only
-//    sends reminders that are already due, each one once, and a cron caller
+//    sends reminders that are already due, once per 2-day window, and a cron caller
 //    only gets counts back, never family emails. Set CRON_SECRET to lock it.
 //  - The admin, logged in, from a browser:
 //      /api/cron/payment-reminders?dry=1   -> preview who WOULD be emailed

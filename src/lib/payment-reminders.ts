@@ -4,8 +4,13 @@ import { sendEmail } from '@/lib/email';
 import { ADMIN_EMAIL, BANK_DETAILS, amountForSlot, referenceCodeForSlot } from '@/lib/payment';
 import { CANONICAL_TIMEZONE } from '@/lib/timezones';
 
-// How long after a class has been held we wait before reminding.
+// How long after a class has been held we wait before the FIRST reminder.
 export const REMINDER_DELAY_HOURS = 48;
+
+// After the first reminder, keep re-sending every N days until the class is
+// marked paid. Counted in Warsaw calendar days (not 48h on the clock), so
+// the daily cron's small timing jitter can never push a reminder to day 4.
+export const REMINDER_REPEAT_DAYS = 2;
 
 // Classes held before this date are never reminded automatically, so
 // switching the feature on doesn't email families about old sessions.
@@ -47,9 +52,11 @@ function firstName(name: string): string {
 }
 
 // Finds every unpaid, payable class that ended (or was marked) more than
-// REMINDER_DELAY_HOURS ago and hasn't been reminded yet, groups them by
-// whoever pays (the linked parent, else the student) and emails each payer
-// once. Sessions bought as a bundle are reminded as ONE transfer.
+// REMINDER_DELAY_HOURS ago and either hasn't been reminded yet or was last
+// reminded REMINDER_REPEAT_DAYS ago, groups them by whoever pays (the linked
+// parent, else the student) and emails each payer once per run. Reminders
+// repeat until the class is marked paid. Sessions bought as a bundle are
+// reminded as ONE transfer.
 export async function runPaymentReminders({ dryRun }: { dryRun: boolean }): Promise<PaymentReminderResult> {
   if (!dryRun && !process.env.AUTH_RESEND_KEY) {
     // sendEmail() silently skips without a key — don't mark anything as sent.
@@ -63,7 +70,12 @@ export async function runPaymentReminders({ dryRun }: { dryRun: boolean }): Prom
     FROM slots s
     WHERE s.status = 'booked'
       AND s.payment_status IS DISTINCT FROM 'paid'
-      AND s.payment_reminder_sent_at IS NULL
+      AND (
+            s.payment_reminder_sent_at IS NULL
+            OR (s.payment_reminder_sent_at AT TIME ZONE ${CANONICAL_TIMEZONE}::text)::date
+                 + ${REMINDER_REPEAT_DAYS}::int
+               <= (now() AT TIME ZONE ${CANONICAL_TIMEZONE}::text)::date
+          )
       AND s.booked_by_student_id IS NOT NULL
       AND s.outcome_status = ANY(${PAYABLE_OUTCOMES})
       AND s.date::date >= ${REMINDERS_START_DATE}::date
@@ -98,7 +110,6 @@ export async function runPaymentReminders({ dryRun }: { dryRun: boolean }): Prom
       SELECT id, payment_batch_id FROM slots
       WHERE payment_batch_id = ANY(${batchIds})
         AND payment_status IS DISTINCT FROM 'paid'
-        AND payment_reminder_sent_at IS NULL
     `;
     for (const m of memberRows) {
       const key = m.payment_batch_id as string;
@@ -170,13 +181,19 @@ export async function runPaymentReminders({ dryRun }: { dryRun: boolean }): Prom
   let sent = 0;
   for (const r of list) {
     // Claim BEFORE sending, so a timeout or a second run can never email
-    // the same family twice about the same session.
+    // the same family twice in the same 2-day window. Only slots that are
+    // due again (never reminded, or last reminded 2+ days ago) get claimed.
     const slotIds = r.items.flatMap((i) => i.slotIds);
     const claimed = await sql`
       UPDATE slots SET payment_reminder_sent_at = now()
       WHERE id = ANY(${slotIds})
-        AND payment_reminder_sent_at IS NULL
         AND payment_status IS DISTINCT FROM 'paid'
+        AND (
+              payment_reminder_sent_at IS NULL
+              OR (payment_reminder_sent_at AT TIME ZONE ${CANONICAL_TIMEZONE}::text)::date
+                   + ${REMINDER_REPEAT_DAYS}::int
+                 <= (now() AT TIME ZONE ${CANONICAL_TIMEZONE}::text)::date
+            )
       RETURNING id
     `;
     if (claimed.length === 0) continue;
