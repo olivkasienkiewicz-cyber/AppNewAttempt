@@ -69,7 +69,9 @@ export async function POST(req: Request) {
   }
   const studentId = typeof requestedStudentId === 'string' && requestedStudentId ? requestedStudentId : session.user.id;
 
-  if (!(await isSelfOrLinkedParent(session.user.id, studentId))) {
+  // The admin can create a code for any student.
+  const isAdmin = session.user.email === ADMIN_EMAIL;
+  if (!isAdmin && !(await isSelfOrLinkedParent(session.user.id, studentId))) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
@@ -85,7 +87,7 @@ export async function POST(req: Request) {
   }
   const slots = rows.map(rowToSlot);
 
-  const fullAmount = slots.reduce((sum, s) => sum + amountForSlot(s.durationMinutes, s.subject), 0);
+  const fullAmount = slots.reduce((sum, s) => sum + (s.amount ?? amountForSlot(s.durationMinutes, s.subject)), 0);
 
   // Unlike single-session booking, the batch doesn't exist yet, so a bad
   // code is rejected upfront rather than applied best-effort afterward.

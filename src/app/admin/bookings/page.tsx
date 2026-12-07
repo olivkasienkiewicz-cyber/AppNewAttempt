@@ -7,6 +7,7 @@ import { isValidOutcomeStatus, type OutcomeStatus } from '@/lib/slot-outcome';
 import { rowToUser } from '@/lib/db-mappers';
 import { AdminBookingsTable, type AdminBooking } from './AdminBookingsTable';
 import { AdminBookForm, type BookFormTutor, type BookFormStudent } from './AdminBookForm';
+import { AdminPaymentCodeForm, type PayableStudent } from './AdminPaymentCodeForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +34,7 @@ export default async function AdminBookingsPage() {
       s.outcome_status,
       s.outcome_set_by,
       s.payment_batch_id,
+      s.booked_by_student_id,
       pb.reference_code AS batch_reference,
       pb.status AS batch_status,
       tutor.name AS tutor_name,
@@ -97,6 +99,26 @@ export default async function AdminBookingsPage() {
     };
   });
 
+  // Classes a new payment code can cover. Rows are newest first, so walk them
+  // backwards to list the soonest class first.
+  const payable = new Map<string, PayableStudent>();
+  for (const row of [...rows].reverse()) {
+    const id = row.booked_by_student_id as string | null;
+    const free = row.outcome_status === 'tutor_absence' || row.outcome_status === 'moved_per_policy';
+    if (!id || row.payment_status === 'paid' || row.payment_batch_id || free) continue;
+    const entry = payable.get(id) ?? { id, name: (row.student_name as string | null) ?? 'Unknown', classes: [] };
+    entry.classes.push({
+      id: row.id as string,
+      date: row.date as string,
+      // The same sum the payment route charges.
+      amount: row.amount != null
+        ? Number(row.amount)
+        : amountForSlot(Number(row.duration_minutes), (row.subject as string | null) ?? null),
+    });
+    payable.set(id, entry);
+  }
+  const payableStudents = Array.from(payable.values()).sort((a, b) => a.name.localeCompare(b.name));
+
   return (
     <div className="p-4 sm:p-8 max-w-5xl mx-auto">
       <div className="mb-1 flex items-baseline justify-between gap-4">
@@ -109,6 +131,7 @@ export default async function AdminBookingsPage() {
         per policy are free for the student — if they already paid, the class shows under Refund / credit.
       </p>
       <AdminBookForm tutors={bookTutors} students={bookStudents} />
+      <AdminPaymentCodeForm students={payableStudents} />
       <AdminBookingsTable bookings={bookings} />
     </div>
   );

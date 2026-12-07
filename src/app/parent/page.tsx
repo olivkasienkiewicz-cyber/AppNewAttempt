@@ -13,8 +13,6 @@ import { MobileTabBar } from '@/components/brand/mobile-tab-bar';
 import { EmptyState } from '@/components/brand/empty-state';
 import { referenceCodeForSlot, amountForSlot, BANK_DETAILS } from '@/lib/payment';
 
-const BATCH_SIZES = [1, 4, 12] as const;
-
 type PendingBatch = { id: string; referenceCode: string; amount: number; currency: string; dates: string[] };
 
 function startDateTime(date: string, time: string): Date {
@@ -72,11 +70,18 @@ export default function ParentDashboardPage() {
     return () => { ignore = true; };
   }, [effectiveBookingOwnerId, paymentKey]);
 
+  // How many of the soonest unpaid sessions one payment code should cover.
+  const [payCount, setPayCount] = useState(1);
+  const paySize = Math.min(Math.max(payCount, 1), eligibleOrdered.length);
+  const payTotal = eligibleOrdered
+    .slice(0, paySize)
+    .reduce((sum, s) => sum + (s.amount ?? amountForSlot(s.durationMinutes, s.subject)), 0);
+
   const [cancelTarget, setCancelTarget] = useState<Slot | null>(null);
   const [moveTarget, setMoveTarget] = useState<Slot | null>(null);
   const [busy, setBusy] = useState(false);
   const [revealedId, setRevealedId] = useState<string | null>(null);
-  const [creatingBatchSize, setCreatingBatchSize] = useState<number | null>(null);
+  const [creatingBatch, setCreatingBatch] = useState(false);
   const [batchPayment, setBatchPayment] = useState<{ referenceCode: string; amount: number; currency: string; discountApplied?: boolean; discountCode?: string | null } | null>(null);
   const [discountCode, setDiscountCode] = useState('');
   const [discountError, setDiscountError] = useState<string | null>(null);
@@ -93,7 +98,7 @@ export default function ParentDashboardPage() {
   const handlePayBatch = async (size: number) => {
     if (!effectiveBookingOwnerId || eligibleOrdered.length < size) return;
     const slotIds = eligibleOrdered.slice(0, size).map((s) => s.id);
-    setCreatingBatchSize(size);
+    setCreatingBatch(true);
     setDiscountError(null);
     try {
       const result = await createPaymentBatch(slotIds, effectiveBookingOwnerId, discountCode.trim() || undefined);
@@ -119,7 +124,7 @@ export default function ParentDashboardPage() {
         toast.error("Couldn't create the payment — try again.");
       }
     } finally {
-      setCreatingBatchSize(null);
+      setCreatingBatch(false);
     }
   };
 
@@ -208,29 +213,43 @@ export default function ParentDashboardPage() {
 
       {eligibleOrdered.length > 0 && (
         <div className="mb-4 rounded-lg border border-border bg-muted/30 px-4 py-3">
-          <p className="mb-2 text-sm text-muted-foreground">Pay for upcoming sessions in a bundle:</p>
-          <div className="flex gap-2">
-            {BATCH_SIZES.map((size) => {
-              const enough = eligibleOrdered.length >= size;
-              return (
-                <Button
-                  key={size}
-                  size="sm"
-                  className="h-11 sm:h-7"
-                  variant={enough ? 'default' : 'outline'}
-                  disabled={!enough || creatingBatchSize !== null}
-                  onClick={() => void handlePayBatch(size)}
-                >
-                  {creatingBatchSize === size ? 'Creating…' : `Pay ${size}`}
-                </Button>
-              );
-            })}
+          <p className="mb-2 text-sm text-muted-foreground">
+            How many sessions do you want to pay for? (up to {eligibleOrdered.length})
+          </p>
+          <div className="flex items-center gap-3">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-11 w-11 sm:h-8 sm:w-8"
+              aria-label="One session fewer"
+              disabled={paySize <= 1 || creatingBatch}
+              onClick={() => setPayCount(paySize - 1)}
+            >
+              −
+            </Button>
+            <span className="min-w-6 text-center text-base font-medium text-foreground" aria-live="polite">{paySize}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-11 w-11 sm:h-8 sm:w-8"
+              aria-label="One session more"
+              disabled={paySize >= eligibleOrdered.length || creatingBatch}
+              onClick={() => setPayCount(paySize + 1)}
+            >
+              +
+            </Button>
           </div>
-          {BATCH_SIZES.some((size) => eligibleOrdered.length < size) && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Sessions not yet in a payment: {eligibleOrdered.length}. Greyed-out options need more than that.
-            </p>
-          )}
+          <p className="mt-2 text-xs text-muted-foreground">
+            {eligibleOrdered.slice(0, paySize).map((s) => formatDayLabel(s.date)).join(', ')} · {payTotal} PLN before any discount
+          </p>
+          <Button
+            size="sm"
+            className="mt-3 h-11 w-full sm:h-8"
+            disabled={creatingBatch}
+            onClick={() => void handlePayBatch(paySize)}
+          >
+            {creatingBatch ? 'Creating…' : 'Get payment code'}
+          </Button>
           <div className="mt-3 flex gap-2">
             <Input
               type="text"
