@@ -7,6 +7,8 @@ export const BANK_DETAILS = {
 export function referenceCodeForSlot(slotId: string): string {
   return `STUDILLY-${slotId.slice(0, 8).toUpperCase()}`;
 }
+// The most sessions one payment code can cover.
+export const MAX_SESSIONS_PER_CODE = 12;
 // Used when several sessions are paid for in one transfer (a payment
 // batch) instead of one reference code per session.
 export function referenceCodeForBatch(batchId: string): string {

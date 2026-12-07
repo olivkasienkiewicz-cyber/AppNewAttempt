@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { MAX_SESSIONS_PER_CODE } from '@/lib/payment';
 
 export type PayableStudent = {
   id: string;
@@ -28,7 +29,7 @@ export function AdminPaymentCodeForm({ students }: { students: PayableStudent[] 
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
   const student = students.find((s) => s.id === studentId) ?? null;
-  const max = student?.classes.length ?? 0;
+  const max = Math.min(student?.classes.length ?? 0, MAX_SESSIONS_PER_CODE);
   const size = Math.min(Math.max(count, 1), max);
   const chosen = student?.classes.slice(0, size) ?? [];
   const total = chosen.reduce((sum, c) => sum + c.amount, 0);

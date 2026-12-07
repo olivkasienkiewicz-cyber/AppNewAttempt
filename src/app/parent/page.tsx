@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/brand/page-header';
 import { MobileTabBar } from '@/components/brand/mobile-tab-bar';
 import { EmptyState } from '@/components/brand/empty-state';
-import { referenceCodeForSlot, amountForSlot, BANK_DETAILS } from '@/lib/payment';
+import { referenceCodeForSlot, amountForSlot, BANK_DETAILS, MAX_SESSIONS_PER_CODE } from '@/lib/payment';
 
 type PendingBatch = { id: string; referenceCode: string; amount: number; currency: string; dates: string[] };
 
@@ -72,7 +72,8 @@ export default function ParentDashboardPage() {
 
   // How many of the soonest unpaid sessions one payment code should cover.
   const [payCount, setPayCount] = useState(1);
-  const paySize = Math.min(Math.max(payCount, 1), eligibleOrdered.length);
+  const maxPay = Math.min(eligibleOrdered.length, MAX_SESSIONS_PER_CODE);
+  const paySize = Math.min(Math.max(payCount, 1), maxPay);
   const payTotal = eligibleOrdered
     .slice(0, paySize)
     .reduce((sum, s) => sum + (s.amount ?? amountForSlot(s.durationMinutes, s.subject)), 0);
@@ -214,7 +215,7 @@ export default function ParentDashboardPage() {
       {eligibleOrdered.length > 0 && (
         <div className="mb-4 rounded-lg border border-border bg-muted/30 px-4 py-3">
           <p className="mb-2 text-sm text-muted-foreground">
-            How many sessions do you want to pay for? (up to {eligibleOrdered.length})
+            How many sessions do you want to pay for? (up to {maxPay})
           </p>
           <div className="flex items-center gap-3">
             <Button
@@ -233,7 +234,7 @@ export default function ParentDashboardPage() {
               variant="outline"
               className="h-11 w-11 sm:h-8 sm:w-8"
               aria-label="One session more"
-              disabled={paySize >= eligibleOrdered.length || creatingBatch}
+              disabled={paySize >= maxPay || creatingBatch}
               onClick={() => setPayCount(paySize + 1)}
             >
               +

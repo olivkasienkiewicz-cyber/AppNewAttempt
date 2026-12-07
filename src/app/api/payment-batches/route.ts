@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { sql } from '@/lib/db';
 import { rowToSlot, rowToUser } from '@/lib/db-mappers';
-import { referenceCodeForBatch, amountForSlot, BANK_DETAILS, ADMIN_EMAIL } from '@/lib/payment';
+import { referenceCodeForBatch, amountForSlot, BANK_DETAILS, ADMIN_EMAIL, MAX_SESSIONS_PER_CODE } from '@/lib/payment';
 import { sendEmail } from '@/lib/email';
 import { isSelfOrLinkedParent } from '@/lib/parent-access';
 import { redeemDiscountCode } from '@/lib/discount';
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     studentId?: unknown;
     discountCode?: unknown;
   };
-  if (!Array.isArray(slotIds) || slotIds.length === 0 || !slotIds.every((s) => typeof s === 'string')) {
+  if (!Array.isArray(slotIds) || slotIds.length === 0 || slotIds.length > MAX_SESSIONS_PER_CODE || !slotIds.every((s) => typeof s === 'string')) {
     return NextResponse.json({ error: 'invalid_slot_ids' }, { status: 400 });
   }
   if (discountCode !== undefined && discountCode !== null && typeof discountCode !== 'string') {
