@@ -104,15 +104,20 @@ export function AdminPaymentCodeForm({ students }: { students: PayableStudent[] 
         </label>
         <label>
           <span className={labelClass}>Number of classes{student ? ` (up to ${max})` : ''}</span>
-          <input
-            type="number"
-            min={1}
-            max={max || 1}
+          {/* A dropdown, not a number box: a controlled number box snaps back
+              to 1 when cleared, which made 2 and up hard to type on a phone. */}
+          <select
             value={max > 0 ? size : ''}
             disabled={max === 0}
-            onChange={(e) => setCount(Math.floor(Number(e.target.value)) || 1)}
+            onChange={(e) => setCount(Number(e.target.value))}
             className={fieldClass}
-          />
+          >
+            {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
       {student && max > 0 && (
