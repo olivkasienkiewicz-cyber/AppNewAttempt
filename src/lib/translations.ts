@@ -10,10 +10,18 @@ export type Translations = {
   };
   home: {
     heroTitle: string;
+    heroTitleAccent: string;
     heroSubtitle: string;
     additionalServicesNote: string;
     cta: string;
+    ctaFindTutor: string;
+    ctaPrices: string;
+    heroMeetTutors: string;
+    heroScores: string;
+    universitiesHeading: string;
+    universities: string[];
     howItWorksHeading: string;
+    swipeHint: string;
     steps: { step: string; title: string; body: string }[];
     subjectsHeading: string;
     subjectsSubheading: string;
@@ -165,13 +173,31 @@ export const translations: Record<"en" | "pl", Translations> = {
       login: "Log in",
     },
     home: {
-      heroTitle: "IB tutoring that actually fits your syllabus.",
+      heroTitle: "IB tutoring that fits",
+      heroTitleAccent: "your syllabus.",
       heroSubtitle:
-        "Book real IB tutors — by subject, by level, by the hour. No packages, no sales calls. Pick a slot, transfer the fee, get your meeting link.",
+        "1-to-1 lessons with tutors from UCL, King's College London, Toronto and ESADE. Choose a tutor and a time — your meeting link arrives by email.",
       additionalServicesNote:
         "Also available: egzamin ósmoklasisty and IB school entrance exam prep.",
       cta: "Get started",
+      ctaFindTutor: "Find a tutor",
+      ctaPrices: "See prices",
+      heroMeetTutors: "Meet our tutors",
+      heroScores: "IB scores up to 43/45",
+      universitiesHeading: "Where our tutors study",
+      universities: [
+        "UCL",
+        "King's College London",
+        "University of Toronto",
+        "Vanderbilt",
+        "ESADE",
+        "Bocconi",
+        "University of Amsterdam",
+        "SGH Warsaw",
+        "Medical University of Warsaw",
+      ],
       howItWorksHeading: "How it works",
+      swipeHint: "Swipe",
       steps: [
         {
           step: "1",
@@ -433,13 +459,31 @@ export const translations: Record<"en" | "pl", Translations> = {
       login: "Zaloguj się",
     },
     home: {
-      heroTitle: "Korepetycje IB, które naprawdę pasują do Twojego programu.",
+      heroTitle: "Korepetycje IB dopasowane do",
+      heroTitleAccent: "Twojego programu.",
       heroSubtitle:
-        "Rezerwuj prawdziwych korepetytorów IB — według przedmiotu, poziomu i godziny. Bez pakietów, bez rozmów sprzedażowych. Wybierz termin, przelej opłatę, otrzymaj link do spotkania.",
+        "Zajęcia 1:1 z korepetytorami z UCL, King's College London, Toronto i ESADE. Wybierz korepetytora i termin — link do spotkania dostaniesz mailem.",
       additionalServicesNote:
         "Dostępne również: przygotowanie do egzaminu ósmoklasisty oraz egzaminów wstępnych do szkół IB.",
       cta: "Zacznij teraz",
+      ctaFindTutor: "Znajdź korepetytora",
+      ctaPrices: "Zobacz cennik",
+      heroMeetTutors: "Poznaj naszych korepetytorów",
+      heroScores: "Wyniki IB do 43/45",
+      universitiesHeading: "Gdzie studiują nasi korepetytorzy",
+      universities: [
+        "UCL",
+        "King's College London",
+        "University of Toronto",
+        "Vanderbilt",
+        "ESADE",
+        "Bocconi",
+        "Universiteit van Amsterdam",
+        "SGH",
+        "Warszawski Uniwersytet Medyczny",
+      ],
       howItWorksHeading: "Jak to działa",
+      swipeHint: "Przesuń",
       steps: [
         {
           step: "1",

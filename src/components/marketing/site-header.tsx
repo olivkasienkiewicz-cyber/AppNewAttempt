@@ -8,7 +8,9 @@ import { Menu, X } from "lucide-react";
 import { LanguageToggle } from "../LanguageToggle";
 import { useLanguage } from "@/context/LanguageContext";
 
-export function SiteHeader() {
+// `overlay` makes the header transparent and white, sitting on top of a
+// full-bleed photo hero (used on the homepage only).
+export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
   const { t } = useLanguage();
   const router = useRouter();
   const { data: session, status } = useSession();
@@ -31,15 +33,21 @@ export function SiteHeader() {
   ];
 
   return (
-    <header className="border-b border-[#0E2A47]/10 bg-[#F7F5F0]">
+    <header
+      className={
+        overlay
+          ? `absolute inset-x-0 top-0 z-30 border-b border-white/15 ${menuOpen ? "bg-[#0E2A47]" : "bg-transparent"}`
+          : "border-b border-[#0E2A47]/10 bg-[#F7F5F0]"
+      }
+    >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 sm:py-5">
         <Link href="/" className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
           <Image
-            src="/brand/studilly-lockup.svg"
+            src={overlay ? "/brand/studilly-lockup-light.svg" : "/brand/studilly-lockup.svg"}
             alt="Studilly"
             width={140}
             height={32}
-            priority
+            preload
             className="h-auto w-[110px] sm:w-[140px]"
           />
         </Link>
@@ -50,7 +58,7 @@ export function SiteHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-[#0E2A47] hover:text-[#16B8A7] transition-colors"
+              className={`text-sm font-medium transition-colors ${overlay ? "text-white/85 hover:text-white" : "text-[#0E2A47] hover:text-[#16B8A7]"}`}
             >
               {link.label}
             </Link>
@@ -68,7 +76,7 @@ export function SiteHeader() {
               <button
                 type="button"
                 onClick={goToLogin}
-                className="text-sm font-medium text-[#0E2A47] hover:text-[#16B8A7] transition-colors"
+                className={`text-sm font-medium transition-colors ${overlay ? "text-white/85 hover:text-white" : "text-[#0E2A47] hover:text-[#16B8A7]"}`}
               >
                 {t.nav.login}
               </button>
@@ -81,18 +89,18 @@ export function SiteHeader() {
               </button>
             </>
           )}
-          <LanguageToggle />
+          <LanguageToggle tone={overlay ? "light" : "dark"} />
         </nav>
 
         {/* Mobile: language toggle stays visible, everything else goes behind the hamburger */}
         <div className="flex items-center gap-2 lg:hidden">
-          <LanguageToggle />
+          <LanguageToggle tone={overlay ? "light" : "dark"} />
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#0E2A47] hover:bg-[#0E2A47]/5 transition-colors"
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-md transition-colors ${overlay ? "text-white hover:bg-white/10" : "text-[#0E2A47] hover:bg-[#0E2A47]/5"}`}
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>

@@ -36,86 +36,150 @@ export default function HomePage() {
       .then((data: TutorPreview[]) => setTutorPreviews(data))
       .catch(() => {});
   }, []);
+  const heroTutors = tutorPreviews.filter((tutor) => tutor.photoUrl).slice(0, 5);
 
   return (
     <main className="min-h-screen bg-[#F7F5F0] text-[#12202B]">
-      <SiteHeader />
+      {/* Hero — full-bleed photo with the header sitting on top */}
+      <section className="relative isolate overflow-hidden bg-[#0E2A47] text-white">
+        <SiteHeader overlay />
+        <Image
+          src="/brand/hero-students.jpg"
+          alt=""
+          fill
+          sizes="100vw"
+          preload
+          className="-z-20 scale-105 object-cover object-[55%_center] blur-[1px]"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0E2A47] from-35% via-[#0E2A47]/75 to-[#0E2A47]/25 md:from-0% bg-gradient-to-r md:from-[#0E2A47] md:via-[#0E2A47]/85 md:to-[#0E2A47]/35" />
 
-    {/* Hero */}
-<section className="bg-[#0E2A47] text-white">
-  <div className="grid md:grid-cols-[1.2fr_0.8fr] md:items-stretch">
-    <div className="px-6 py-20 md:px-10 lg:pl-16">
-            <div className="max-w-2xl">
-              <h1 className="font-[family-name:var(--font-instrument-serif)] text-5xl leading-[1.05] md:text-6xl">
-                {t.home.heroTitle}
-              </h1>
-              <p className="mt-6 max-w-lg text-lg text-white/80">
-                {t.home.heroSubtitle}
-              </p>
-              <p className="mt-3 max-w-lg text-sm text-white/50">
-                {t.home.additionalServicesNote}
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                {isSignedIn ? (
-                  <button
-                    type="button"
-                    onClick={goToDashboard}
-                    className="rounded-full bg-[#16B8A7] px-6 py-3 text-sm font-semibold text-white hover:bg-[#129888] transition-colors"
-                  >
-                    My Account
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={goToLogin}
-                      className="rounded-full bg-[#16B8A7] px-6 py-3 text-sm font-semibold text-white hover:bg-[#129888] transition-colors"
-                    >
-                      {t.home.cta}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={goToLogin}
-                      className="rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white hover:border-white/60 transition-colors"
-                    >
-                      {t.nav.login}
-                    </button>
-                  </>
-                )}
-              </div>
+        <div className="mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-end px-6 pb-12 pt-32 md:min-h-[700px] md:justify-center md:pb-24 md:pt-36">
+          <div className="max-w-2xl">
+            <span aria-hidden className="block h-px w-14 bg-[#16B8A7]" />
+            <h1 className="mt-6 font-[family-name:var(--font-instrument-serif)] text-[2.75rem] leading-[1.04] sm:text-5xl md:text-[4rem]">
+              {t.home.heroTitle}{" "}
+              <span className="italic text-[#7CD8C5]">{t.home.heroTitleAccent}</span>
+            </h1>
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-white/80 md:text-lg">
+              {t.home.heroSubtitle}
+            </p>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              {isSignedIn ? (
+                <button
+                  type="button"
+                  onClick={goToDashboard}
+                  className="w-full rounded-full bg-[#16B8A7] px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-black/20 transition-colors hover:bg-[#129888] sm:w-auto"
+                >
+                  My Account
+                </button>
+              ) : (
+                <Link
+                  href="/tutors"
+                  className="w-full rounded-full bg-[#16B8A7] px-7 py-3.5 text-center text-sm font-semibold text-white shadow-lg shadow-black/20 transition-colors hover:bg-[#129888] sm:w-auto"
+                >
+                  {t.home.ctaFindTutor}
+                </Link>
+              )}
+              <Link
+                href={isSignedIn ? "/tutors" : "/pricing"}
+                className="w-full rounded-full border border-white/40 px-7 py-3.5 text-center text-sm font-semibold text-white transition-colors hover:border-white hover:bg-white/5 sm:w-auto"
+              >
+                {isSignedIn ? t.home.ctaFindTutor : t.home.ctaPrices}
+              </Link>
             </div>
-          </div>
 
-          {/* Duotone student photo panel */}
-          <div className="relative min-h-[360px] overflow-hidden md:min-h-[440px]">
-            <Image
-              src="/brand/hero-students.jpg"
-              alt="Students studying together"
-              fill
-              className="object-cover grayscale contrast-125"
-              priority
-            />
-            <div className="absolute inset-0 bg-gradient-to-br from-[#0E2A47]/75 via-[#0E2A47]/60 to-[#16B8A7]/55 mix-blend-multiply" />
-            <div className="absolute inset-0 bg-[#0E2A47]/35" />
+            <Link href="/tutors" className="group mt-9 flex items-center gap-4">
+              {heroTutors.length > 0 && (
+                <div className="flex -space-x-2.5">
+                  {heroTutors.map((tutor) => (
+                    <div
+                      key={tutor.id}
+                      className="h-10 w-10 overflow-hidden rounded-full bg-[#7CD8C5]/30 ring-2 ring-[#0E2A47]"
+                    >
+                      <Image
+                        src={tutor.photoUrl as string}
+                        alt={tutor.name}
+                        width={40}
+                        height={40}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="text-sm leading-tight">
+                <p className="font-semibold text-white group-hover:text-[#7CD8C5] transition-colors">
+                  {t.home.heroMeetTutors} →
+                </p>
+                <p className="mt-1 text-white/60">{t.home.heroScores}</p>
+              </div>
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <h2 className="font-[family-name:var(--font-instrument-serif)] text-3xl text-[#0E2A47]">
-          {t.home.howItWorksHeading}
-        </h2>
-        <div className="mt-10 grid gap-8 md:grid-cols-4">
-          {t.home.steps.map((s) => (
-            <div key={s.step}>
-              <span className="font-[family-name:var(--font-instrument-serif)] text-3xl text-[#16B8A7]">
-                {s.step}
-              </span>
-              <h3 className="mt-2 font-semibold text-[#0E2A47]">{s.title}</h3>
-              <p className="mt-1 text-sm text-[#12202B]/70">{s.body}</p>
-            </div>
-          ))}
+      {/* Where our tutors study — plain text, no university logos */}
+      <section className="border-b border-[#0E2A47]/10 bg-white py-10">
+        <div className="mx-auto max-w-6xl px-6 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#12202B]/50">
+            {t.home.universitiesHeading}
+          </p>
+          {/* Phones: one slowly sliding row */}
+          <div className="relative mt-5 overflow-hidden md:hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+            <ul className="flex w-max animate-[marquee_40s_linear_infinite] motion-reduce:animate-none">
+              {[...t.home.universities, ...t.home.universities].map((name, i) => (
+                <li
+                  key={`${name}-${i}`}
+                  aria-hidden={i >= t.home.universities.length}
+                  className="whitespace-nowrap px-4 font-[family-name:var(--font-instrument-serif)] text-xl text-[#0E2A47]/80"
+                >
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+          {/* Desktop: wrapped list */}
+          <ul className="mt-5 hidden flex-wrap items-center justify-center gap-x-6 gap-y-3 md:flex">
+            {t.home.universities.map((name) => (
+              <li
+                key={name}
+                className="font-[family-name:var(--font-instrument-serif)] text-xl text-[#0E2A47]/80 md:text-2xl"
+              >
+                {name}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* How it works — swipeable cards on phones, a row of four on desktop */}
+      <section className="bg-[#0E2A47] py-20 text-white">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="flex items-end justify-between gap-4">
+            <h2 className="font-[family-name:var(--font-instrument-serif)] text-4xl">
+              {t.home.howItWorksHeading}
+            </h2>
+            <span className="pb-1 text-xs font-semibold uppercase tracking-[0.18em] text-white/50 md:hidden">
+              {t.home.swipeHint} →
+            </span>
+          </div>
+          <div className="-mx-6 mt-10 flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
+            {t.home.steps.map((s) => (
+              <div
+                key={s.step}
+                className="flex min-h-[320px] w-[80%] shrink-0 snap-start flex-col justify-between rounded-3xl border border-[#16B8A7]/45 bg-white/[0.03] p-7 ring-1 ring-[#16B8A7]/20 ring-offset-4 ring-offset-[#0E2A47] sm:w-[55%] md:min-h-[300px] md:w-auto"
+              >
+                <div>
+                  <h3 className="text-xl font-semibold">{s.title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-white/70">{s.body}</p>
+                </div>
+                <span className="font-[family-name:var(--font-instrument-serif)] text-[7rem] leading-none text-[#16B8A7]/40">
+                  {s.step}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -126,6 +190,7 @@ export default function HomePage() {
             {t.home.subjectsHeading}
           </h2>
           <p className="mt-2 text-[#12202B]/70">{t.home.subjectsSubheading}</p>
+          <p className="mt-1 text-sm text-[#12202B]/50">{t.home.additionalServicesNote}</p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {t.home.groups.map((g) => (
               <div

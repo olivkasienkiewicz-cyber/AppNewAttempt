@@ -170,3 +170,9 @@
     font-weight: 500;
   }
 }
+
+/* Homepage "Where our tutors study" sliding row (list is rendered twice) */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
