@@ -5,6 +5,7 @@ import { sql } from '@/lib/db';
 import { ADMIN_EMAIL, amountForSlot, referenceCodeForSlot } from '@/lib/payment';
 import { isValidOutcomeStatus, type OutcomeStatus } from '@/lib/slot-outcome';
 import { rowToUser } from '@/lib/db-mappers';
+import { CancellationEmailToggle } from '@/components/cancellation-email-toggle';
 import { AdminBookingsTable, type AdminBooking } from './AdminBookingsTable';
 import { AdminBookForm, type BookFormTutor, type BookFormStudent } from './AdminBookForm';
 import { AdminPaymentCodeForm, type PayableStudent } from './AdminPaymentCodeForm';
@@ -144,6 +145,10 @@ export default async function AdminBookingsPage() {
         Students pay for Completed, Student absence and Moved outside policy. Tutor absence and Moved
         per policy are free for the student — if they already paid, the class shows under Refund / credit.
       </p>
+      <CancellationEmailToggle
+        scope="admin"
+        description="Email me whenever a tutor, student or parent cancels a session."
+      />
       <AdminBookForm tutors={bookTutors} students={bookStudents} />
       <AdminPaymentCodeForm students={payableStudents} />
       <AdminBookingsTable bookings={bookings} />

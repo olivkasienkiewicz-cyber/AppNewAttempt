@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/brand/page-header';
 import { EmptyState } from '@/components/brand/empty-state';
+import { CancellationEmailToggle } from '@/components/cancellation-email-toggle';
 export default function NotificationsPage() {
   const hydrated = useHasHydrated();
   const state = useAppState();
@@ -39,6 +40,12 @@ export default function NotificationsPage() {
         <p className="eyebrow">Inbox</p>
         <h1 className="font-display text-4xl text-foreground">Notifications</h1>
       </div>
+      {hydrated && state.dataLoaded && currentUser?.role === 'tutor' && (
+        <CancellationEmailToggle
+          scope="tutor"
+          description="Email me when a student or parent cancels a session."
+        />
+      )}
       {!hydrated || !state.dataLoaded ? (
         <NotificationsSkeleton />
       ) : !currentUser ? (

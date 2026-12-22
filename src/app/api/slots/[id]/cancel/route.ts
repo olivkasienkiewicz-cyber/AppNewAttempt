@@ -4,6 +4,7 @@ import { sql } from '@/lib/db';
 import { rowToSlot, rowToUser } from '@/lib/db-mappers';
 import { isSelfOrLinkedParent } from '@/lib/parent-access';
 import { notifyLinkedParent } from '@/lib/parent-notify';
+import { sendCancellationEmails } from '@/lib/cancellation-notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
   const { id } = await params;
 
-  const rows = await sql`SELECT * FROM slots WHERE id = ${id}`;
+  const rows = await sql`
+    SELECT *,
+      ((date + start_time::time) AT TIME ZONE 'Europe/Warsaw') < now() + interval '24 hours' AS is_late
+    FROM slots WHERE id = ${id}
+  `;
   if (rows.length === 0) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 });
   }
@@ -38,9 +43,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const updatedRows = await sql`
     UPDATE slots
     SET status = 'free', payment_status = 'unpaid', booked_by_student_id = NULL, booked_at = NULL
-    WHERE id = ${id}
+    WHERE id = ${id} AND status = 'booked'
     RETURNING *
   `;
+  // A double tap (or both sides cancelling at once) must not notify twice.
+  if (updatedRows.length === 0) {
+    return NextResponse.json({ error: 'not_booked' }, { status: 400 });
+  }
 
   const otherPartyId = isTutor ? slot.bookedByStudentId : slot.tutorId;
   if (otherPartyId) {
@@ -69,6 +78,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         startTime: slot.startTime,
       })
     );
+    await sendCancellationEmails({
+      slot,
+      cancelledBy: isTutor ? 'tutor' : session.user.id === slot.bookedByStudentId ? 'student' : 'parent',
+      isLate: Boolean(rows[0].is_late),
+    });
   }
 
   return NextResponse.json(rowToSlot(updatedRows[0]));
