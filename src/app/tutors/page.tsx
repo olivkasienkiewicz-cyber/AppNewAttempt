@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { sql } from '@/lib/db';
 import { translations, type Locale } from '@/lib/translations';
 import { SiteHeader } from '@/components/marketing/site-header';
+import { BookTutorButton } from '@/components/marketing/book-tutor-button';
 import { SiteFooter } from '@/components/marketing/site-footer';
 
 export const dynamic = 'force-dynamic';
@@ -36,14 +37,14 @@ export default async function TutorsPage() {
           {t.tutors.title}
         </h1>
         <p className="mt-4 text-lg text-[#12202B]/80">
-          Every tutor on Studilly has been through the IB themselves.
+          {t.tutors.intro}
         </p>
       </section>
 
       <section className="bg-white py-16">
         <div className="mx-auto max-w-4xl px-6 space-y-12">
           {tutors.length === 0 ? (
-            <p className="text-[#12202B]/60">Tutor profiles are coming soon.</p>
+            <p className="text-[#12202B]/60">{t.tutors.comingSoon}</p>
           ) : (
             tutors.map((tutor) => (
               <div key={tutor.id} className="grid gap-6 sm:grid-cols-[120px_1fr] sm:items-start">
@@ -66,6 +67,7 @@ export default async function TutorsPage() {
                     <p className="mt-1 text-sm font-medium text-[#16B8A7]">{tutor.subject}</p>
                   )}
                   <p className="mt-3 text-[#12202B]/80">{tutor.bio}</p>
+                  <BookTutorButton tutorName={tutor.name} label={t.home.ctaBookClass} />
                 </div>
               </div>
             ))

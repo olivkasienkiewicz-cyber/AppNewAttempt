@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel,
 } from '@/components/ui/select';
+import { forgetTutor, normalizeTutorName, readRememberedTutor } from '@/lib/tutor-intent';
 import { BookingConfirmModal } from '@/components/student/booking-confirm-modal';
 import { SubjectRequestModal } from '@/components/student/subject-request-modal';
 import { SlotRequestModal } from '@/components/SlotRequestModal';
@@ -105,15 +106,31 @@ export default function StudentBrowsePage() {
   const isActingAsParent = currentUser?.role === 'parent';
   const effectiveStudent = isActingAsParent ? (linkedStudent ?? currentUser) : currentUser;
 
+  // Set when arriving from "Book a class" on the public Tutors page: that
+  // tutor is listed first, so the default selection below picks them.
+  const [wantedTutor] = useState<string | null>(() => {
+    const name = readRememberedTutor();
+    return name ? normalizeTutorName(name) : null;
+  });
+
   const tutors = useMemo<User[]>(() =>
     Object.values(state.users)
       .filter((u) => u.role === 'tutor')
       .sort((a, b) => {
+        if (wantedTutor) {
+          const aWanted = normalizeTutorName(a.name) === wantedTutor;
+          const bWanted = normalizeTutorName(b.name) === wantedTutor;
+          if (aWanted !== bWanted) return aWanted ? -1 : 1;
+        }
         if (a.name === PINNED_TUTOR_NAME) return -1;
         if (b.name === PINNED_TUTOR_NAME) return 1;
         return a.name.localeCompare(b.name);
       }),
-    [state.users]);
+    [state.users, wantedTutor]);
+
+  useEffect(() => {
+    if (tutors.length > 0) forgetTutor();
+  }, [tutors]);
 
   const [searchText, setSearchText] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('all');
