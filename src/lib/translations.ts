@@ -183,7 +183,7 @@ export const translations: Record<"en" | "pl", Translations> = {
       ctaFindTutor: "Find a tutor",
       ctaPrices: "See prices",
       heroMeetTutors: "Meet our tutors",
-      heroScores: "IB scores up to 43/45",
+      heroScores: "IB scores of 39+/45",
       universitiesHeading: "Where our tutors study",
       universities: [
         "UCL",
@@ -469,7 +469,7 @@ export const translations: Record<"en" | "pl", Translations> = {
       ctaFindTutor: "Znajdź korepetytora",
       ctaPrices: "Zobacz cennik",
       heroMeetTutors: "Poznaj naszych korepetytorów",
-      heroScores: "Wyniki IB do 43/45",
+      heroScores: "Wyniki IB 39+/45",
       universitiesHeading: "Gdzie studiują nasi korepetytorzy",
       universities: [
         "UCL",
