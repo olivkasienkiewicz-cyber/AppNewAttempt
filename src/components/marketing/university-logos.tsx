@@ -5,7 +5,7 @@ import { useLanguage } from "@/context/LanguageContext";
 
 // Where our tutors study. Sizes are display pixels, picked so the logos look
 // equally heavy next to each other; the files are about twice as large.
-// To remove a logo, delete its line and add the name to t.home.universities.
+// To remove a logo, delete its line.
 const LOGOS = [
   { src: "/brand/universities/ucl.png", name: "UCL", width: 110, height: 40 },
   { src: "/brand/universities/kings.png", name: "King's College London", width: 79, height: 60 },
@@ -55,9 +55,6 @@ export function UniversityLogos() {
             </li>
           ))}
         </ul>
-        <p className="mt-7 text-sm text-[#12202B]/70">
-          {t.home.universitiesAlso} {t.home.universities.join(", ")}
-        </p>
       </div>
     </section>
   );
