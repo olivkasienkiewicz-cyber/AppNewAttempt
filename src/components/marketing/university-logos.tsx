@@ -37,24 +37,17 @@ export function UniversityLogos() {
     <section className="border-b border-[#0E2A47]/10 bg-white py-12">
       <div className="mx-auto max-w-6xl px-6 text-center">
         <h2 className="text-sm font-semibold text-[#0E2A47]">{t.home.universitiesHeading}</h2>
-        {/* Phones: one slowly sliding row. With reduced motion it can be swiped instead. */}
-        <div className="-mx-6 mt-6 overflow-hidden motion-reduce:overflow-x-auto md:hidden">
-          <ul className="flex w-max animate-[marquee_40s_linear_infinite] items-center motion-reduce:animate-none">
+        {/* One slowly sliding row. It pauses on hover, and with reduced motion
+            it stands still and can be scrolled instead. */}
+        <div className="group -mx-6 mt-7 overflow-hidden motion-reduce:overflow-x-auto md:mx-0 md:[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+          <ul className="flex w-max animate-[marquee_45s_linear_infinite] items-center group-hover:[animation-play-state:paused] motion-reduce:animate-none">
             {[...LOGOS, ...LOGOS].map((logo, i) => (
-              <li key={`${logo.src}-${i}`} aria-hidden={i >= LOGOS.length} className="px-5">
+              <li key={`${logo.src}-${i}`} aria-hidden={i >= LOGOS.length} className="px-5 md:px-9">
                 <Logo logo={logo} hidden={i >= LOGOS.length} />
               </li>
             ))}
           </ul>
         </div>
-        {/* Desktop: all logos at once */}
-        <ul className="mx-auto mt-8 hidden max-w-3xl flex-wrap items-center justify-center gap-x-12 gap-y-8 md:flex">
-          {LOGOS.map((logo) => (
-            <li key={logo.src}>
-              <Logo logo={logo} />
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
