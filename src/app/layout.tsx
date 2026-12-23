@@ -3,6 +3,7 @@ import { Inter, Instrument_Serif } from 'next/font/google';
 import { Toaster } from '@/components/ui/sonner';
 import { Providers } from '@/components/providers';
 import { LanguageProvider } from '@/context/LanguageContext';
+import { SITE_URL } from '@/lib/seo';
 import './globals.css';
 const inter = Inter({
   subsets: ['latin'],
@@ -17,9 +18,9 @@ const instrumentSerif = Instrument_Serif({
   display: 'swap',
 });
 export const metadata: Metadata = {
-  title: 'Studilly — a calmer way to book tutors',
-  description:
-    'Studilly pairs students with tutors through a quiet, considered booking experience.',
+  metadataBase: new URL(SITE_URL),
+  title: 'Studilly – korepetycje IB online',
+  description: 'Korepetycje IB online 1:1. Wybierz korepetytora i termin, zarezerwuj zajęcia.',
 };
 export default function RootLayout({
   children,
@@ -27,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${instrumentSerif.variable}`}>
+    <html lang="pl" suppressHydrationWarning className={`${inter.variable} ${instrumentSerif.variable}`}>
       <body className="min-h-screen bg-background text-foreground antialiased font-[family-name:var(--font-inter)]">
         <Providers>
           <LanguageProvider>

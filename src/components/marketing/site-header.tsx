@@ -7,11 +7,12 @@ import { useSession } from "next-auth/react";
 import { Menu, X } from "lucide-react";
 import { LanguageToggle } from "../LanguageToggle";
 import { useLanguage } from "@/context/LanguageContext";
+import { localePath } from "@/lib/site-routes";
 
 // `overlay` makes the header transparent and white, sitting on top of a
 // full-bleed photo hero (used on the homepage only).
 export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const router = useRouter();
   const { data: session, status } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -25,11 +26,11 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
   const goToDashboard = () => { setMenuOpen(false); router.push(dashboardHref); };
 
   const navLinks = [
-    { href: "/about", label: t.nav.about },
-    { href: "/tutors", label: t.nav.tutors },
-    { href: "/opinions", label: t.nav.opinions },
-    { href: "/written-work-check", label: t.nav.workCheck },
-    { href: "/pricing", label: t.nav.pricing },
+    { href: localePath(locale, "/about"), label: t.nav.about },
+    { href: localePath(locale, "/tutors"), label: t.nav.tutors },
+    { href: localePath(locale, "/opinions"), label: t.nav.opinions },
+    { href: localePath(locale, "/written-work-check"), label: t.nav.workCheck },
+    { href: localePath(locale, "/pricing"), label: t.nav.pricing },
   ];
 
   return (
@@ -41,7 +42,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
       }
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 sm:py-5">
-        <Link href="/" className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
+        <Link href={localePath(locale, "/")} className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
           <Image
             src={overlay ? "/brand/studilly-lockup-light.svg" : "/brand/studilly-lockup.svg"}
             alt="Studilly"

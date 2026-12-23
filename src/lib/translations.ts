@@ -10,6 +10,7 @@ export type Translations = {
     myAccount: string;
     bookFirstClass: string;
   };
+  footer: { tagline: string; contact: string; subjects: string; rights: string };
   home: {
     heroTitle: string;
     heroTitleAccent: string;
@@ -28,6 +29,7 @@ export type Translations = {
     steps: { step: string; title: string; body: string }[];
     subjectsHeading: string;
     subjectsSubheading: string;
+    subjectPagesHeading: string;
     hlSlBadge: string;
     groups: { group: string; label: string }[];
     tutorsSectionHeading: string;
@@ -177,6 +179,12 @@ export const translations: Record<"en" | "pl", Translations> = {
       myAccount: "My account",
       bookFirstClass: "Book your first class",
     },
+    footer: {
+      tagline: "IB tutoring, done right.",
+      contact: "Contact",
+      subjects: "Subjects",
+      rights: "All rights reserved.",
+    },
     home: {
       heroTitle: "IB tutoring that fits",
       heroTitleAccent: "your syllabus.",
@@ -228,6 +236,7 @@ export const translations: Record<"en" | "pl", Translations> = {
       ],
       subjectsHeading: "Every IB group, both levels",
       subjectsSubheading: "HL and SL, across all six subject groups.",
+      subjectPagesHeading: "Explore by subject",
       hlSlBadge: "HL · SL",
       groups: [
         { group: "Group 1", label: "Studies in Language & Literature" },
@@ -273,7 +282,7 @@ export const translations: Record<"en" | "pl", Translations> = {
     tutors: {
       title: "Our Tutors",
       subjectLabel: "Subject",
-      intro: "Every tutor on Studilly has been through the IB themselves.",
+      intro: "Most of our tutors have been through the IB themselves, and now study at universities in Poland and abroad.",
       comingSoon: "Tutor profiles are coming soon.",
     },
     opinions: {
@@ -466,6 +475,12 @@ export const translations: Record<"en" | "pl", Translations> = {
       myAccount: "Moje konto",
       bookFirstClass: "Umów pierwsze zajęcia",
     },
+    footer: {
+      tagline: "Korepetycje IB, tak jak powinny wyglądać.",
+      contact: "Kontakt",
+      subjects: "Przedmioty",
+      rights: "Wszelkie prawa zastrzeżone.",
+    },
     home: {
       heroTitle: "Korepetycje IB dopasowane do",
       heroTitleAccent: "Twojego programu.",
@@ -517,6 +532,7 @@ export const translations: Record<"en" | "pl", Translations> = {
       ],
       subjectsHeading: "Każda grupa IB, oba poziomy",
       subjectsSubheading: "HL i SL, we wszystkich sześciu grupach przedmiotowych.",
+      subjectPagesHeading: "Wybierz przedmiot",
       hlSlBadge: "HL · SL",
       groups: [
         { group: "Grupa 1", label: "Studia języka i literatury" },
@@ -562,7 +578,7 @@ export const translations: Record<"en" | "pl", Translations> = {
     tutors: {
       title: "Nasi Korepetytorzy",
       subjectLabel: "Przedmiot",
-      intro: "Każdy korepetytor w Studilly sam przeszedł przez IB.",
+      intro: "Większość naszych korepetytorów sama przeszła przez IB, a dziś studiuje na uczelniach w Polsce i za granicą.",
       comingSoon: "Profile korepetytorów pojawią się wkrótce.",
     },
     opinions: {
