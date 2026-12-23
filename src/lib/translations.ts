@@ -23,7 +23,9 @@ export type Translations = {
     heroMeetTutors: string;
     heroScores: string;
     universitiesHeading: string;
+    // Universities without a logo on the homepage
     universities: string[];
+    universitiesAlso: string;
     howItWorksHeading: string;
     swipeHint: string;
     steps: { step: string; title: string; body: string }[];
@@ -199,17 +201,8 @@ export const translations: Record<"en" | "pl", Translations> = {
       heroMeetTutors: "Meet our tutors",
       heroScores: "IB scores of 39+/45",
       universitiesHeading: "Where our tutors study",
-      universities: [
-        "UCL",
-        "King's College London",
-        "University of Toronto",
-        "Vanderbilt",
-        "ESADE",
-        "Bocconi",
-        "University of Amsterdam",
-        "SGH Warsaw",
-        "Medical University of Warsaw",
-      ],
+      universities: ["SGH Warsaw School of Economics", "Medical University of Warsaw"],
+      universitiesAlso: "Also:",
       howItWorksHeading: "How it works",
       swipeHint: "Swipe",
       steps: [
@@ -495,17 +488,8 @@ export const translations: Record<"en" | "pl", Translations> = {
       heroMeetTutors: "Poznaj naszych korepetytorów",
       heroScores: "Wyniki IB 39+/45",
       universitiesHeading: "Gdzie studiują nasi korepetytorzy",
-      universities: [
-        "UCL",
-        "King's College London",
-        "University of Toronto",
-        "Vanderbilt",
-        "ESADE",
-        "Bocconi",
-        "Universiteit van Amsterdam",
-        "SGH",
-        "Warszawski Uniwersytet Medyczny",
-      ],
+      universities: ["SGH", "Warszawski Uniwersytet Medyczny"],
+      universitiesAlso: "A także:",
       howItWorksHeading: "Jak to działa",
       swipeHint: "Przesuń",
       steps: [

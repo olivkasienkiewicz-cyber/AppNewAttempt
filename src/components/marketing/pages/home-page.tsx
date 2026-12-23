@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { ReferralSection } from "@/components/marketing/referral-section";
 import { SubjectLinks } from "@/components/marketing/subject-links";
+import { UniversityLogos } from "@/components/marketing/university-logos";
 import { useLanguage } from "@/context/LanguageContext";
 import { localePath } from "@/lib/site-routes";
 
@@ -122,39 +123,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Where our tutors study — plain text, no university logos */}
-      <section className="border-b border-[#0E2A47]/10 bg-white py-10">
-        <div className="mx-auto max-w-6xl px-6 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#12202B]/50">
-            {t.home.universitiesHeading}
-          </p>
-          {/* Phones: one slowly sliding row */}
-          <div className="relative mt-5 overflow-hidden md:hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
-            <ul className="flex w-max animate-[marquee_40s_linear_infinite] motion-reduce:animate-none">
-              {[...t.home.universities, ...t.home.universities].map((name, i) => (
-                <li
-                  key={`${name}-${i}`}
-                  aria-hidden={i >= t.home.universities.length}
-                  className="whitespace-nowrap px-4 font-[family-name:var(--font-instrument-serif)] text-xl text-[#0E2A47]/80"
-                >
-                  {name}
-                </li>
-              ))}
-            </ul>
-          </div>
-          {/* Desktop: wrapped list */}
-          <ul className="mt-5 hidden flex-wrap items-center justify-center gap-x-6 gap-y-3 md:flex">
-            {t.home.universities.map((name) => (
-              <li
-                key={name}
-                className="font-[family-name:var(--font-instrument-serif)] text-xl text-[#0E2A47]/80 md:text-2xl"
-              >
-                {name}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <UniversityLogos />
 
       {/* How it works — swipeable cards on phones, a row of four on desktop */}
       <section className="bg-[#0E2A47] py-20 text-white">
