@@ -52,8 +52,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
           />
         </Link>
 
-        {/* Desktop nav — hidden below lg, where it would no longer fit in one row */}
-        <nav className="hidden items-center gap-6 lg:flex">
+        {/* Desktop nav — hidden below xl, where it would no longer fit in one row */}
+        <nav className="hidden items-center gap-6 xl:flex whitespace-nowrap">
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -69,7 +69,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
               onClick={goToDashboard}
               className="rounded-full bg-[#16B8A7] px-5 py-2 text-sm font-semibold text-white hover:bg-[#129888] transition-colors"
             >
-              My Account
+              {t.nav.myAccount}
             </button>
           ) : (
             <>
@@ -85,7 +85,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
                 onClick={goToLogin}
                 className="rounded-full bg-[#16B8A7] px-5 py-2 text-sm font-semibold text-white hover:bg-[#129888] transition-colors"
               >
-                Get started
+                {t.nav.bookFirstClass}
               </button>
             </>
           )}
@@ -93,7 +93,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
         </nav>
 
         {/* Mobile: language toggle stays visible, everything else goes behind the hamburger */}
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           <LanguageToggle tone={overlay ? "light" : "dark"} />
           <button
             type="button"
@@ -109,7 +109,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
 
       {/* Mobile dropdown panel */}
       {menuOpen && (
-        <nav className="border-t border-[#0E2A47]/10 bg-[#F7F5F0] px-4 py-4 lg:hidden">
+        <nav className="border-t border-[#0E2A47]/10 bg-[#F7F5F0] px-4 py-4 xl:hidden">
           <ul className="flex flex-col gap-1">
             {navLinks.map((link) => (
               <li key={link.href}>
@@ -130,7 +130,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
                 onClick={goToDashboard}
                 className="w-full rounded-full bg-[#16B8A7] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#129888] transition-colors"
               >
-                My Account
+                {t.nav.myAccount}
               </button>
             ) : (
               <div className="flex flex-col gap-2">
@@ -146,7 +146,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
                   onClick={goToLogin}
                   className="w-full rounded-full bg-[#16B8A7] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#129888] transition-colors"
                 >
-                  Get started
+                  {t.nav.bookFirstClass}
                 </button>
               </div>
             )}

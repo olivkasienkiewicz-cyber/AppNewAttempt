@@ -7,6 +7,8 @@ export type Translations = {
     pricing: string;
     workCheck: string;
     login: string;
+    myAccount: string;
+    bookFirstClass: string;
   };
   home: {
     heroTitle: string;
@@ -14,6 +16,7 @@ export type Translations = {
     heroSubtitle: string;
     additionalServicesNote: string;
     cta: string;
+    ctaBookClass: string;
     ctaFindTutor: string;
     ctaPrices: string;
     heroMeetTutors: string;
@@ -171,6 +174,8 @@ export const translations: Record<"en" | "pl", Translations> = {
       pricing: "Pricing",
       workCheck: "Work checks",
       login: "Log in",
+      myAccount: "My account",
+      bookFirstClass: "Book your first class",
     },
     home: {
       heroTitle: "IB tutoring that fits",
@@ -180,6 +185,7 @@ export const translations: Record<"en" | "pl", Translations> = {
       additionalServicesNote:
         "Also available: egzamin ósmoklasisty and IB school entrance exam prep.",
       cta: "Get started",
+      ctaBookClass: "Book a class",
       ctaFindTutor: "Find a tutor",
       ctaPrices: "See prices",
       heroMeetTutors: "Meet our tutors",
@@ -457,6 +463,8 @@ export const translations: Record<"en" | "pl", Translations> = {
       pricing: "Cennik",
       workCheck: "Sprawdzanie prac",
       login: "Zaloguj się",
+      myAccount: "Moje konto",
+      bookFirstClass: "Umów pierwsze zajęcia",
     },
     home: {
       heroTitle: "Korepetycje IB dopasowane do",
@@ -466,6 +474,7 @@ export const translations: Record<"en" | "pl", Translations> = {
       additionalServicesNote:
         "Dostępne również: przygotowanie do egzaminu ósmoklasisty oraz egzaminów wstępnych do szkół IB.",
       cta: "Zacznij teraz",
+      ctaBookClass: "Umów zajęcia",
       ctaFindTutor: "Znajdź korepetytora",
       ctaPrices: "Zobacz cennik",
       heroMeetTutors: "Poznaj naszych korepetytorów",

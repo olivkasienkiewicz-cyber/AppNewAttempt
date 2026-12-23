@@ -22,8 +22,8 @@ export default function HomePage() {
   const router = useRouter();
   const { data: session, status } = useSession();
 
-  const role = (session?.user as { role?: 'tutor' | 'student' | null } | undefined)?.role;
-  const dashboardHref = role === 'tutor' ? '/tutor' : role === 'student' ? '/student' : '/post-login';
+  const role = (session?.user as { role?: 'tutor' | 'student' | 'parent' | null } | undefined)?.role;
+  const dashboardHref = role === 'tutor' ? '/tutor' : role === 'student' || role === 'parent' ? '/student' : '/post-login';
   const isSignedIn = status === 'authenticated';
 
   const goToLogin = () => router.push("/login");
@@ -71,15 +71,16 @@ export default function HomePage() {
                   onClick={goToDashboard}
                   className="w-full rounded-full bg-[#16B8A7] px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-black/20 transition-colors hover:bg-[#129888] sm:w-auto"
                 >
-                  My Account
+                  {role === 'tutor' ? t.nav.myAccount : t.home.ctaBookClass}
                 </button>
               ) : (
-                <Link
-                  href="/tutors"
-                  className="w-full rounded-full bg-[#16B8A7] px-7 py-3.5 text-center text-sm font-semibold text-white shadow-lg shadow-black/20 transition-colors hover:bg-[#129888] sm:w-auto"
+                <button
+                  type="button"
+                  onClick={goToLogin}
+                  className="w-full rounded-full bg-[#16B8A7] px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-black/20 transition-colors hover:bg-[#129888] sm:w-auto"
                 >
-                  {t.home.ctaFindTutor}
-                </Link>
+                  {t.nav.bookFirstClass}
+                </button>
               )}
               <Link
                 href={isSignedIn ? "/tutors" : "/pricing"}
@@ -284,7 +285,7 @@ export default function HomePage() {
             onClick={goToDashboard}
             className="mt-6 inline-block rounded-full bg-[#16B8A7] px-8 py-3 text-sm font-semibold text-white hover:bg-[#129888] transition-colors"
           >
-            My Account
+            {role === 'tutor' ? t.nav.myAccount : t.home.ctaBookClass}
           </button>
         ) : (
           <button
@@ -292,7 +293,7 @@ export default function HomePage() {
             onClick={goToLogin}
             className="mt-6 inline-block rounded-full bg-[#16B8A7] px-8 py-3 text-sm font-semibold text-white hover:bg-[#129888] transition-colors"
           >
-            {t.home.cta}
+            {t.nav.bookFirstClass}
           </button>
         )}
       </section>
