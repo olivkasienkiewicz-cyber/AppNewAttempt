@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db';
 import { checkReferralEligibility, recordReferral, undoReferral, isNewStudent } from '@/lib/referral';
 import { REFERRAL_MIN_DURATION_MINUTES } from '@/lib/referral-copy';
-import { IB_SUBJECTS } from '@/lib/subjects';
+import { curriculumForSubject } from '@/lib/subjects';
 
 export type DiscountApplyResult =
   | { ok: true; discountedAmount: number; code: string }
@@ -12,9 +12,11 @@ export type DiscountSubjectGroup = 'ib' | 'sat' | 'university_applications';
 
 export function discountSubjectGroup(subject: string | null | undefined): DiscountSubjectGroup | null {
   if (!subject) return null;
-  if ((IB_SUBJECTS as readonly string[]).includes(subject)) return 'ib';
   if (subject.startsWith('SAT Preparation')) return 'sat';
   if (subject.startsWith('University Application Support')) return 'university_applications';
+  // Same grouping as the subject dropdown, so custom IB subjects saved under
+  // "Other" (TOK, Extended Essay, Polish A) count as IB too.
+  if (curriculumForSubject(subject) === 'IB Diploma') return 'ib';
   return null;
 }
 
