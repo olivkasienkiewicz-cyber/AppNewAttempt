@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import type { Locale } from '@/lib/translations';
-import { SITE_URL } from '@/lib/referral-copy';
 import { localePath } from '@/lib/site-routes';
 
 type PageSeo = { title: string; description: string };
@@ -100,5 +99,3 @@ export function buildMetadata(path: string, locale: Locale, seo: PageSeo = PAGE_
     twitter: { card: 'summary_large_image', images: ['/brand/og.png'] },
   };
 }
-
-export { SITE_URL };

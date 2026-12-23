@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/lib/referral-copy';
+import { CANONICAL_ORIGIN } from '@/lib/site-routes';
 
 // Structured data that tells Google what the page is about. "<" is escaped
 // so no text can close the script tag.
@@ -18,8 +18,8 @@ export function OrganizationJsonLd() {
         '@context': 'https://schema.org',
         '@type': 'Organization',
         name: 'Studilly',
-        url: SITE_URL,
-        logo: `${SITE_URL}/icon.png`,
+        url: CANONICAL_ORIGIN,
+        logo: `${CANONICAL_ORIGIN}/icon.png`,
         email: 'olivia@studilly.com',
         telephone: '+48666233344',
         sameAs: ['https://instagram.com/studilly.platform'],

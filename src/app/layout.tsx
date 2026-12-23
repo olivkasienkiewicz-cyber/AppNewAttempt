@@ -3,7 +3,7 @@ import { Inter, Instrument_Serif } from 'next/font/google';
 import { Toaster } from '@/components/ui/sonner';
 import { Providers } from '@/components/providers';
 import { LanguageProvider } from '@/context/LanguageContext';
-import { SITE_URL } from '@/lib/seo';
+import { CANONICAL_ORIGIN } from '@/lib/site-routes';
 import './globals.css';
 const inter = Inter({
   subsets: ['latin'],
@@ -18,7 +18,7 @@ const instrumentSerif = Instrument_Serif({
   display: 'swap',
 });
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL(CANONICAL_ORIGIN),
   title: 'Studilly – korepetycje IB online',
   description: 'Korepetycje IB online 1:1. Wybierz korepetytora i termin, zarezerwuj zajęcia.',
 };

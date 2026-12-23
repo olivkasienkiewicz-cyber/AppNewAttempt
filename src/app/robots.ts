@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { SITE_URL } from '@/lib/referral-copy';
+import { CANONICAL_ORIGIN } from '@/lib/site-routes';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
       // Private app areas have nothing for search engines.
       disallow: ['/api/', '/admin', '/student', '/parent', '/tutor/', '/tutor$', '/account', '/messages', '/notifications', '/checks', '/onboarding', '/post-login', '/confirm-link', '/r/', '/written-work-check/order'],
     },
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: `${CANONICAL_ORIGIN}/sitemap.xml`,
   };
 }

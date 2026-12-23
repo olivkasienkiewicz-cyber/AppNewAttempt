@@ -8,8 +8,7 @@ import { SiteFooter } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { StartBookingButton } from '@/components/marketing/start-booking-button';
 import { sql } from '@/lib/db';
-import { SITE_URL } from '@/lib/referral-copy';
-import { localePath } from '@/lib/site-routes';
+import { CANONICAL_ORIGIN, localePath } from '@/lib/site-routes';
 import { getSubjectPage, subjectPath, type SubjectPage as Page } from '@/lib/subject-pages';
 import { translations, type Locale } from '@/lib/translations';
 
@@ -73,8 +72,8 @@ export async function SubjectPage({ slug, locale }: { slug: string; locale: Loca
           '@type': 'Service',
           name: c.h1,
           description: c.description,
-          url: `${SITE_URL}${localePath(locale, subjectPath(slug))}`,
-          provider: { '@type': 'Organization', name: 'Studilly', url: SITE_URL },
+          url: `${CANONICAL_ORIGIN}${localePath(locale, subjectPath(slug))}`,
+          provider: { '@type': 'Organization', name: 'Studilly', url: CANONICAL_ORIGIN },
           areaServed: 'PL',
         }}
       />
