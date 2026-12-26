@@ -577,7 +577,7 @@ export default function StudentBrowsePage() {
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold">Your first class is {firstClassOffer.percent}% off, no code needed</span>
             <span className="block text-xs text-white/75">
-              IB, SAT and university applications. Applied automatically when you book one class (not &ldquo;Book multiple&rdquo;).
+              IB, SAT and university applications, any class length. Applied automatically when you book one class (not &ldquo;Book multiple&rdquo;).
             </span>
             <span className="mt-0.5 block text-xs text-white/75">Pierwsze zajęcia −{firstClassOffer.percent}%, rabat naliczy się automatycznie.</span>
           </span>
