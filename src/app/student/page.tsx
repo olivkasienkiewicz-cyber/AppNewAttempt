@@ -29,6 +29,7 @@ import { MobileTabBar } from '@/components/brand/mobile-tab-bar';
 import { EmptyState } from '@/components/brand/empty-state';
 import { getPendingReferralCode, settlePendingReferralCode } from '@/lib/referral-client';
 import { REFERRAL_ERROR_MESSAGES } from '@/lib/referral-copy';
+import { FIRST_CLASS_CODE, type FirstClassOffer } from '@/lib/first-class-offer';
 
 const WINDOW_STEP_MIN = 30;
 const DURATION_OPTIONS = [60, 90, 120];
@@ -346,9 +347,27 @@ export default function StudentBrowsePage() {
   const previewSlot = useMemo(() => {
     if (!pendingBooking) return null;
     return pendingBooking.kind === 'fixed'
-      ? { date: pendingBooking.slot.date, startTime: pendingBooking.slot.startTime }
-      : { date: pendingBooking.date, startTime: pendingBooking.startTime };
+      ? {
+          date: pendingBooking.slot.date,
+          startTime: pendingBooking.slot.startTime,
+          durationMinutes: pendingBooking.slot.durationMinutes,
+        }
+      : { date: pendingBooking.date, startTime: pendingBooking.startTime, durationMinutes: pendingBooking.duration };
   }, [pendingBooking]);
+
+  // Automatic first-class discount, if this student still qualifies.
+  // Re-checked after each booking (paymentInfo changes).
+  const offerStudentId = effectiveStudent?.id;
+  const [firstClassOffer, setFirstClassOffer] = useState<FirstClassOffer | null>(null);
+  useEffect(() => {
+    if (!offerStudentId) return;
+    let cancelled = false;
+    fetch(`/api/first-class-offer?studentId=${encodeURIComponent(offerStudentId)}`)
+      .then((res) => (res.ok ? res.json() : { offer: null }))
+      .then((data: { offer: FirstClassOffer | null }) => { if (!cancelled) setFirstClassOffer(data.offer); })
+      .catch(() => { if (!cancelled) setFirstClassOffer(null); });
+    return () => { cancelled = true; };
+  }, [offerStudentId, paymentInfo]);
 
   const showPaymentDetails = isActingAsParent || !effectiveStudent?.parentId;
 
@@ -551,6 +570,19 @@ export default function StudentBrowsePage() {
           </p>
         )}
       </div>
+
+      {firstClassOffer && (
+        <div className="mb-3 flex items-center gap-3 rounded-xl bg-[#0E2A47] px-4 py-3 text-white">
+          <span className="shrink-0 font-display text-3xl text-[#7CD8C5]">−{firstClassOffer.percent}%</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">Your first class is {firstClassOffer.percent}% off, no code needed</span>
+            <span className="block text-xs text-white/75">
+              IB, SAT and university applications. Applied automatically when you book one class (not &ldquo;Book multiple&rdquo;).
+            </span>
+            <span className="mt-0.5 block text-xs text-white/75">Pierwsze zajęcia −{firstClassOffer.percent}%, rabat naliczy się automatycznie.</span>
+          </span>
+        </div>
+      )}
 
       <button
         type="button"
@@ -923,6 +955,7 @@ export default function StudentBrowsePage() {
         tutorName={selectedTutor?.name ?? ''}
         slot={previewSlot}
         subjectOptions={bookingSubjectOptions}
+        firstClassOffer={firstClassOffer}
         onConfirm={handleConfirm}
       />
 
@@ -936,7 +969,11 @@ export default function StudentBrowsePage() {
                   Please transfer payment within 48 hours using the details below.
                 </p>
                 {paymentInfo.discountApplied && (
-                  <p className="mt-2 text-sm text-[#16B8A7]">Discount code {paymentInfo.discountCode} applied!</p>
+                  <p className="mt-2 text-sm text-[#16B8A7]">
+                    {paymentInfo.discountCode === FIRST_CLASS_CODE
+                      ? 'Your first-class discount has been applied.'
+                      : `Discount code ${paymentInfo.discountCode} applied!`}
+                  </p>
                 )}
                 <div className="mt-4 space-y-2 break-words rounded-lg border border-border p-4 text-sm">
                   <p><span className="text-muted-foreground">Reference: </span>{paymentInfo.referenceCode}</p>

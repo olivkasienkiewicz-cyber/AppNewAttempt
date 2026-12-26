@@ -3,6 +3,7 @@ import { auth } from '@/auth';
 import { sql } from '@/lib/db';
 import { rowToSlot, rowToUser } from '@/lib/db-mappers';
 import { isSelfOrLinkedParent } from '@/lib/parent-access';
+import { FIRST_CLASS_CODE } from '@/lib/first-class-offer';
 import { notifyLinkedParent } from '@/lib/parent-notify';
 
 export const dynamic = 'force-dynamic';
@@ -69,6 +70,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   `;
   if (updatedNewRows.length === 0) {
     return NextResponse.json({ error: 'new_slot_taken' }, { status: 409 });
+  }
+
+  // The first-class discount moves with the class, scaled to its new length.
+  if (oldRows[0].discount_code === FIRST_CLASS_CODE && oldRows[0].amount !== null) {
+    const amount =
+      Math.round((Number(oldRows[0].amount) * newSlot.durationMinutes * 100) / oldSlot.durationMinutes) / 100;
+    await sql`
+      UPDATE slots SET amount = ${amount}, discount_code = ${FIRST_CLASS_CODE}, subject = ${oldRows[0].subject}
+      WHERE id = ${newSlotId}
+    `;
   }
 
   await sql`

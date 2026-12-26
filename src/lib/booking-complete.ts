@@ -2,7 +2,7 @@ import { sql } from '@/lib/db';
 import { rowToUser, rowToNotification } from '@/lib/db-mappers';
 import { referenceCodeForSlot, amountForSlot, BANK_DETAILS, ADMIN_EMAIL } from '@/lib/payment';
 import { sendEmail } from '@/lib/email';
-import { redeemDiscountCode } from '@/lib/discount';
+import { applyBookingDiscount, redeemDiscountCode } from '@/lib/discount';
 import { notifyLinkedParent } from '@/lib/parent-notify';
 import type { Slot } from '@/lib/store';
 
@@ -15,8 +15,10 @@ export async function completeBooking(args: {
   slot: Slot;
   studentId: string;
   discountCode?: string | null;
+  // Set when the student or parent books: applies the first-class offer.
+  autoFirstClassOffer?: boolean;
 }) {
-  const { slot, studentId, discountCode } = args;
+  const { slot, studentId, discountCode, autoFirstClassOffer = false } = args;
   const slotId = slot.id;
 
   // Discount is applied AFTER the booking succeeds, so a bad or already-
@@ -27,7 +29,12 @@ export async function completeBooking(args: {
   let appliedCode: string | null = null;
   let discountError: string | null = null;
 
-  if (typeof discountCode === 'string' && discountCode.trim().length > 0) {
+  if (autoFirstClassOffer) {
+    const result = await applyBookingDiscount(discountCode, studentId, fullAmount, slot.durationMinutes, slot.subject, slot.id);
+    finalAmount = result.amount;
+    appliedCode = result.appliedCode;
+    discountError = result.discountError;
+  } else if (typeof discountCode === 'string' && discountCode.trim().length > 0) {
     const result = await redeemDiscountCode(discountCode, studentId, fullAmount, 'single', slot.durationMinutes, slot.subject);
     if (result.ok) {
       finalAmount = result.discountedAmount;

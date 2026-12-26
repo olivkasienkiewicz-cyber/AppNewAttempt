@@ -58,7 +58,14 @@ export type Translations = {
   pricing: {
     title: string;
     subtitle: string;
-    tiers: { label: string; price: string; unit: string; note: string }[];
+    tiers: { label: string; price: string; firstClassPrice?: string; unit: string; note: string }[];
+    offerBadge: string;
+    offerTitle: string;
+    offerBody: string;
+    offerFirstClass: string;
+    homeHeading: string;
+    homeSubheading: string;
+    homeAllPrices: string;
     footnote: string;
     workCheckHeading: string;
     workCheckSubtitle: string;
@@ -284,6 +291,7 @@ export const translations: Record<"en" | "pl", Translations> = {
         {
           label: "IB subjects",
           price: "230 PLN",
+          firstClassPrice: "115 PLN",
           unit: "per hour",
           note: "All six subject groups, HL & SL",
         },
@@ -314,12 +322,14 @@ export const translations: Record<"en" | "pl", Translations> = {
         {
           label: "SAT Preparation",
           price: "250 PLN",
+          firstClassPrice: "125 PLN",
           unit: "per hour",
           note: "Structured prep for the SAT exam",
         },
         {
           label: "University Application Support",
           price: "300 PLN",
+          firstClassPrice: "150 PLN",
           unit: "per hour",
           note: "Personal statements, university choice, and application guidance",
         },
@@ -330,6 +340,13 @@ export const translations: Record<"en" | "pl", Translations> = {
           note: "French, English, or German language lessons",
         },
       ],
+      offerBadge: "−50% first class",
+      offerTitle: "−50% off your first class",
+      offerBody: "For new students, on IB subjects, SAT and university application support. Applied automatically when you book a single class, no code needed.",
+      offerFirstClass: "first class",
+      homeHeading: "Pricing",
+      homeSubheading: "Prices per hour.",
+      homeAllPrices: "See all prices",
       footnote: "Confirmed by bank transfer · Meeting link on booking",
       workCheckHeading: "Written Work Check",
       workCheckSubtitle:
@@ -569,6 +586,7 @@ export const translations: Record<"en" | "pl", Translations> = {
         {
           label: "Przedmioty IB",
           price: "230 PLN",
+          firstClassPrice: "115 PLN",
           unit: "za godzinę",
           note: "Wszystkie sześć grup przedmiotowych, HL i SL",
         },
@@ -599,12 +617,14 @@ export const translations: Record<"en" | "pl", Translations> = {
         {
           label: "Przygotowanie do SAT",
           price: "250 PLN",
+          firstClassPrice: "125 PLN",
           unit: "za godzinę",
           note: "Uporządkowane przygotowanie do egzaminu SAT",
         },
         {
           label: "Wsparcie w aplikacji na uczelnię",
           price: "300 PLN",
+          firstClassPrice: "150 PLN",
           unit: "za godzinę",
           note: "Listy motywacyjne, wybór uczelni i wsparcie w procesie aplikacyjnym",
         },
@@ -615,6 +635,13 @@ export const translations: Record<"en" | "pl", Translations> = {
           note: "Lekcje francuskiego, angielskiego lub niemieckiego",
         },
       ],
+      offerBadge: "−50% pierwsze zajęcia",
+      offerTitle: "−50% na pierwsze zajęcia",
+      offerBody: "Dla nowych uczniów: przedmioty IB, SAT i wsparcie w aplikacji na uczelnię. Rabat naliczy się automatycznie przy rezerwacji pojedynczych zajęć, bez kodu.",
+      offerFirstClass: "pierwsze zajęcia",
+      homeHeading: "Cennik",
+      homeSubheading: "Ceny za godzinę.",
+      homeAllPrices: "Zobacz wszystkie ceny",
       footnote: "Potwierdzane przelewem bankowym · Link do spotkania po rezerwacji",
       workCheckHeading: "Sprawdzanie prac pisemnych",
       workCheckSubtitle:

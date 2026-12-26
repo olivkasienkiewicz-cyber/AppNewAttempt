@@ -10,18 +10,21 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { getPendingReferralCode } from '@/lib/referral-client';
+import { amountForSlot } from '@/lib/payment';
+import { offerCoversSubject, type FirstClassOffer } from '@/lib/first-class-offer';
 
-type PreviewSlot = { date: string; startTime: string };
+type PreviewSlot = { date: string; startTime: string; durationMinutes: number };
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tutorName: string;
   slot: PreviewSlot | null;
   subjectOptions: string[];
+  firstClassOffer: FirstClassOffer | null;
   onConfirm: (subject: string | null, discountCode: string | null) => void;
 };
 
-export function BookingConfirmModal({ open, onOpenChange, tutorName, slot, subjectOptions, onConfirm }: Props) {
+export function BookingConfirmModal({ open, onOpenChange, tutorName, slot, subjectOptions, firstClassOffer, onConfirm }: Props) {
   const [selectedSubject, setSelectedSubject] = useState<string | undefined>(undefined);
   const [discountCode, setDiscountCode] = useState('');
   const [prefilledReferral, setPrefilledReferral] = useState<string | null>(null);
@@ -40,6 +43,15 @@ export function BookingConfirmModal({ open, onOpenChange, tutorName, slot, subje
     : '';
   const needsChoice = subjectOptions.length > 1;
   const canConfirm = !needsChoice || !!selectedSubject;
+
+  // Price preview; the server works out the final amount when booking.
+  const fullPrice = slot && selectedSubject ? amountForSlot(slot.durationMinutes, selectedSubject) : null;
+  const offerApplies = firstClassOffer !== null && offerCoversSubject(firstClassOffer, selectedSubject);
+  const hasTypedCode = discountCode.trim().length > 0;
+  const offerPrice =
+    fullPrice !== null && firstClassOffer && offerApplies && !hasTypedCode
+      ? Math.round(fullPrice * (100 - firstClassOffer.percent)) / 100
+      : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -70,6 +82,29 @@ export function BookingConfirmModal({ open, onOpenChange, tutorName, slot, subje
                     ))}
                   </SelectContent>
                 </Select>
+              )}
+            </div>
+          )}
+          {fullPrice !== null && (
+            <div className="rounded-lg border border-[#16B8A7]/30 bg-accent px-4 py-3 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">{hasTypedCode ? 'Price before code' : 'Price'}</span>
+                <span className="font-medium tabular-nums text-foreground">
+                  {offerPrice !== null && (
+                    <span className="mr-2 font-normal text-muted-foreground line-through">{fullPrice} PLN</span>
+                  )}
+                  {offerPrice ?? fullPrice} PLN
+                </span>
+              </div>
+              {offerPrice !== null && firstClassOffer && (
+                <p className="mt-1 text-xs text-accent-foreground">
+                  −{firstClassOffer.percent}% off your first class, applied automatically.
+                </p>
+              )}
+              {offerApplies && hasTypedCode && firstClassOffer && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  A code replaces your automatic −{firstClassOffer.percent}% first-class discount. Clear it to use the −{firstClassOffer.percent}% instead.
+                </p>
               )}
             </div>
           )}

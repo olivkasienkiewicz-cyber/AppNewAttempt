@@ -74,6 +74,7 @@ export async function POST(
     slot,
     studentId,
     discountCode: typeof discountCode === 'string' ? discountCode : null,
+    autoFirstClassOffer: true,
   });
 
   return NextResponse.json({

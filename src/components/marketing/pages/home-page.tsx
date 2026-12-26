@@ -8,6 +8,7 @@ import { useSession } from "next-auth/react";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { ReferralSection } from "@/components/marketing/referral-section";
+import { FirstClassOfferBanner, PriceCard } from "@/components/marketing/price-card";
 import { SubjectLinks } from "@/components/marketing/subject-links";
 import { UniversityLogos } from "@/components/marketing/university-logos";
 import { useLanguage } from "@/context/LanguageContext";
@@ -184,6 +185,26 @@ export function HomePage() {
           <h3 className="mt-12 text-lg font-semibold text-[#0E2A47]">{t.home.subjectPagesHeading}</h3>
           <SubjectLinks className="mt-4" />
         </div>
+      </section>
+
+      {/* Pricing: the services in the first-class offer, with a link to the rest */}
+      <section id="pricing" className="mx-auto max-w-6xl px-6 pt-20 pb-4">
+        <h2 className="font-[family-name:var(--font-instrument-serif)] text-3xl text-[#0E2A47]">
+          {t.pricing.homeHeading}
+        </h2>
+        <p className="mt-2 text-[#12202B]/70">{t.pricing.homeSubheading}</p>
+        <FirstClassOfferBanner className="mt-8" />
+        <div className="mt-6 grid gap-6 sm:grid-cols-3">
+          {t.pricing.tiers.filter((tier) => tier.firstClassPrice).map((tier) => (
+            <PriceCard key={tier.label} tier={tier} />
+          ))}
+        </div>
+        <Link
+          href={localePath(locale, "/pricing")}
+          className="mt-6 inline-block text-sm font-semibold text-[#16B8A7] hover:underline"
+        >
+          {t.pricing.homeAllPrices} →
+        </Link>
       </section>
 
       {/* Meet our tutors */}

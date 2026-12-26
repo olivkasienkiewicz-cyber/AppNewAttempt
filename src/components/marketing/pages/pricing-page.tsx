@@ -2,6 +2,7 @@
 
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
+import { FirstClassOfferBanner, PriceCard } from "@/components/marketing/price-card";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { localePath } from "@/lib/site-routes";
@@ -20,22 +21,11 @@ export function PricingPage() {
         </h1>
         <p className="mt-4 max-w-xl text-[#12202B]/70">{t.pricing.subtitle}</p>
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-3">
+        <FirstClassOfferBanner className="mt-10" />
+
+        <div className="mt-6 grid gap-6 sm:grid-cols-3">
           {t.pricing.tiers.map((tier) => (
-            <div
-              key={tier.label}
-              className="rounded-md border border-[#0E2A47]/10 bg-white p-6"
-            >
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#16B8A7]">
-                {tier.label}
-              </p>
-              <div className="my-3 border-t border-dashed border-[#0E2A47]/15" />
-              <p className="font-[family-name:var(--font-instrument-serif)] text-4xl text-[#0E2A47]">
-                {tier.price}
-              </p>
-              <p className="text-sm text-[#0E2A47]/70">{tier.unit}</p>
-              <p className="mt-3 text-sm text-[#12202B]/70">{tier.note}</p>
-            </div>
+            <PriceCard key={tier.label} tier={tier} />
           ))}
         </div>
 

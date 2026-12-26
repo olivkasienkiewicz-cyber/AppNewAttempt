@@ -3,6 +3,8 @@ import { auth } from '@/auth';
 import { sql } from '@/lib/db';
 import { rowToSlot, rowToUser } from '@/lib/db-mappers';
 import { isSelfOrLinkedParent } from '@/lib/parent-access';
+import { releaseFirstClassOffer } from '@/lib/discount';
+import { FIRST_CLASS_CODE } from '@/lib/first-class-offer';
 import { notifyLinkedParent } from '@/lib/parent-notify';
 import { sendCancellationEmails } from '@/lib/cancellation-notify';
 
@@ -49,6 +51,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // A double tap (or both sides cancelling at once) must not notify twice.
   if (updatedRows.length === 0) {
     return NextResponse.json({ error: 'not_booked' }, { status: 400 });
+  }
+
+  // Give the first-class discount back unless the student side cancelled late.
+  if (
+    slot.bookedByStudentId &&
+    rows[0].discount_code === FIRST_CLASS_CODE &&
+    slot.paymentStatus === 'unpaid' &&
+    (isTutor || !rows[0].is_late)
+  ) {
+    await releaseFirstClassOffer(slot.bookedByStudentId);
   }
 
   const otherPartyId = isTutor ? slot.bookedByStudentId : slot.tutorId;

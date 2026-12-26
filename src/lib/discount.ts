@@ -1,24 +1,11 @@
 import { sql } from '@/lib/db';
 import { checkReferralEligibility, recordReferral, undoReferral, isNewStudent } from '@/lib/referral';
 import { REFERRAL_MIN_DURATION_MINUTES } from '@/lib/referral-copy';
-import { curriculumForSubject } from '@/lib/subjects';
+import { FIRST_CLASS_CODE, discountSubjectGroup, type FirstClassOffer } from '@/lib/first-class-offer';
 
 export type DiscountApplyResult =
   | { ok: true; discountedAmount: number; code: string }
   | { ok: false; error: 'not_found' | 'already_redeemed' | 'wrong_type' | 'expired' | 'wrong_duration' | 'wrong_subject' | 'own_code' | 'not_new_student' };
-
-// Groups a code can be limited to via discount_codes.allowed_subject_groups.
-export type DiscountSubjectGroup = 'ib' | 'sat' | 'university_applications';
-
-export function discountSubjectGroup(subject: string | null | undefined): DiscountSubjectGroup | null {
-  if (!subject) return null;
-  if (subject.startsWith('SAT Preparation')) return 'sat';
-  if (subject.startsWith('University Application Support')) return 'university_applications';
-  // Same grouping as the subject dropdown, so custom IB subjects saved under
-  // "Other" (TOK, Extended Essay, Polish A) count as IB too.
-  if (curriculumForSubject(subject) === 'IB Diploma') return 'ib';
-  return null;
-}
 
 // Optional per-code limits (see db/migrations/2026-11-discount-code-limits.sql).
 // A code limited to certain subjects never applies when the subject is
@@ -173,4 +160,72 @@ export async function redeemDiscountCode(
 function computeDiscountedAmount(original: number, type: 'percent' | 'flat', value: number): number {
   const discounted = type === 'percent' ? original * (1 - value / 100) : original - value;
   return Math.max(0, Math.round(discounted * 100) / 100);
+}
+
+// Single-class bookings made by a student or parent. A code they typed wins;
+// if there is none, or it doesn't work, the first-class offer is applied
+// automatically for anyone who qualifies. Discounts never stack.
+export async function applyBookingDiscount(
+  rawCode: string | null | undefined,
+  studentId: string,
+  originalAmount: number,
+  durationMinutes: number,
+  subject: string | null,
+  slotId: string
+): Promise<{ amount: number; appliedCode: string | null; discountError: string | null }> {
+  let discountError: string | null = null;
+  const typed = rawCode?.trim();
+  if (typed) {
+    const result = await redeemDiscountCode(typed, studentId, originalAmount, 'single', durationMinutes, subject);
+    if (result.ok) return { amount: result.discountedAmount, appliedCode: result.code, discountError: null };
+    discountError = result.error;
+  }
+  if (typed?.toUpperCase() !== FIRST_CLASS_CODE) {
+    try {
+      if (await hasOtherBookedClass(studentId, slotId)) return { amount: originalAmount, appliedCode: null, discountError };
+      const auto = await redeemDiscountCode(FIRST_CLASS_CODE, studentId, originalAmount, 'single', durationMinutes, subject);
+      if (auto.ok) return { amount: auto.discountedAmount, appliedCode: auto.code, discountError: null };
+    } catch (err) {
+      // The class is already booked, so a failure here must not break it.
+      console.error('Automatic first-class discount failed', err);
+    }
+  }
+  return { amount: originalAmount, appliedCode: null, discountError };
+}
+
+// isNewStudent ignores classes that are booked but not paid yet, so the
+// automatic offer also checks that nothing else is booked.
+async function hasOtherBookedClass(studentId: string, exceptSlotId: string | null): Promise<boolean> {
+  const rows = await sql`SELECT id FROM slots WHERE booked_by_student_id = ${studentId} AND status = 'booked' LIMIT 2`;
+  return rows.some((r) => r.id !== exceptSlotId);
+}
+
+// The offer as shown before booking, or null if this student doesn't qualify.
+export async function getFirstClassOffer(studentId: string): Promise<FirstClassOffer | null> {
+  const [row] = await sql`
+    SELECT * FROM discount_codes
+    WHERE code = ${FIRST_CLASS_CODE}
+      AND discount_type = 'percent'
+      AND applies_to IN ('single', 'both')
+      AND (valid_until IS NULL OR valid_until > now())
+      AND NOT EXISTS (
+        SELECT 1 FROM discount_code_redemptions r
+        WHERE r.discount_code_id = discount_codes.id AND r.student_id = ${studentId}
+      )
+  `;
+  if (!row || !(await isNewStudent(studentId)) || (await hasOtherBookedClass(studentId, null))) return null;
+  return {
+    percent: Number(row.discount_value),
+    subjectGroups: (row.allowed_subject_groups as string[] | null) ?? null,
+  };
+}
+
+// An unpaid first class that gets cancelled in time hands the offer back, so
+// it still applies to the class the student actually has first.
+export async function releaseFirstClassOffer(studentId: string): Promise<void> {
+  await sql`
+    DELETE FROM discount_code_redemptions
+    WHERE student_id = ${studentId}
+      AND discount_code_id = (SELECT id FROM discount_codes WHERE code = ${FIRST_CLASS_CODE})
+  `;
 }

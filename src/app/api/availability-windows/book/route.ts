@@ -5,7 +5,7 @@ import { rowToSlot, rowToNotification, rowToUser } from '@/lib/db-mappers';
 import { referenceCodeForSlot, amountForSlot, BANK_DETAILS, ADMIN_EMAIL } from '@/lib/payment';
 import { sendEmail } from '@/lib/email';
 import { isSelfOrLinkedParent } from '@/lib/parent-access';
-import { redeemDiscountCode } from '@/lib/discount';
+import { applyBookingDiscount } from '@/lib/discount';
 import { notifyLinkedParent } from '@/lib/parent-notify';
 import { parentBookingEmailHtml } from '@/lib/booking-complete';
 
@@ -127,19 +127,14 @@ export async function POST(req: Request) {
   const slot = rowToSlot(inserted[0]);
 
   const fullAmount = amountForSlot(slot.durationMinutes, slot.subject);
-  let finalAmount = fullAmount;
-  let appliedCode: string | null = null;
-  let discountError: string | null = null;
-
-  if (typeof discountCode === 'string' && discountCode.trim().length > 0) {
-    const result = await redeemDiscountCode(discountCode, studentId, fullAmount, 'single', durationMinutes, slot.subject);
-    if (result.ok) {
-      finalAmount = result.discountedAmount;
-      appliedCode = result.code;
-    } else {
-      discountError = result.error;
-    }
-  }
+  const { amount: finalAmount, appliedCode, discountError } = await applyBookingDiscount(
+    typeof discountCode === 'string' ? discountCode : null,
+    studentId,
+    fullAmount,
+    slot.durationMinutes,
+    slot.subject,
+    slot.id,
+  );
 
   await sql`UPDATE slots SET amount = ${finalAmount}, discount_code = ${appliedCode} WHERE id = ${slot.id}`;
 
@@ -169,6 +164,8 @@ export async function POST(req: Request) {
     amount: finalAmount,
     currency: 'PLN',
     bankDetails: BANK_DETAILS,
+    discountApplied: appliedCode !== null,
+    discountCode: appliedCode,
   };
 
   const discountLine = appliedCode
@@ -219,7 +216,7 @@ export async function POST(req: Request) {
         ddmm,
         startTime: slot.startTime,
         sessionSubject: slot.subject,
-        payment: { ...payment, discountApplied: appliedCode !== null, discountCode: appliedCode },
+        payment,
       }),
     ).catch((err) => console.error('Failed to email linked parent about booking:', err)),
     sendEmail({
