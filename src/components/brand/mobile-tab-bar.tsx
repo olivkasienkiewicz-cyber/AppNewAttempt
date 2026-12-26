@@ -10,7 +10,10 @@ const TABS = [
   { href: '/materials', label: 'Materials', Icon: FolderOpen },
 ] as const;
 
-export function MobileTabBar({ className }: { className?: string }) {
+export function MobileTabBar({ className, labels }: {
+  className?: string;
+  labels?: { messages: string; materials: string };
+}) {
   return (
     <nav
       aria-label="Quick links"
@@ -27,7 +30,7 @@ export function MobileTabBar({ className }: { className?: string }) {
               className="flex min-h-14 flex-col items-center justify-center gap-1 text-[13px] font-semibold text-white transition-colors hover:text-[#7CD8C5] active:bg-white/10"
             >
               <Icon className="h-6 w-6 text-[#7CD8C5]" aria-hidden />
-              {label}
+              {(href === '/messages' ? labels?.messages : labels?.materials) ?? label}
             </Link>
           </li>
         ))}
