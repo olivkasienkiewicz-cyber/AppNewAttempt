@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { sql } from '@/lib/db';
+import { subjectLabelsForTutor } from '@/lib/subjects';
 import { ADMIN_EMAIL, amountForSlot, referenceCodeForSlot } from '@/lib/payment';
 import { isValidOutcomeStatus, type OutcomeStatus } from '@/lib/slot-outcome';
 import { rowToUser } from '@/lib/db-mappers';
@@ -57,12 +58,7 @@ export default async function AdminBookingsPage() {
   ]);
   const bookTutors: BookFormTutor[] = tutorRows.map((row) => {
     const tutor = rowToUser(row);
-    const subjects = tutor.subjects.map((ts) => {
-      if (ts.subject === 'Other' && ts.detail) return ts.detail;
-      if (ts.subject === 'Egzamin ósmoklasisty' && ts.detail) return `Egzamin ósmoklasisty – ${ts.detail}`;
-      if (ts.subject === 'Polska Matura' && ts.detail) return `Polska Matura – ${ts.detail}`;
-      return ts.subject;
-    });
+    const subjects = subjectLabelsForTutor(tutor);
     return { id: tutor.id, name: tutor.name, subjects };
   });
   const bookStudents: BookFormStudent[] = studentRows.map((row) => ({

@@ -10,7 +10,7 @@ import {
   bookSlot, bookAvailabilityWindow, bookSlotsBundle, useAppState, type Slot, type User, type PaymentInfo,
 } from '@/lib/store';
 import {
-  ALL_SUBJECTS, EGZAMIN_OSMOKLASISTY_SUBJECTS, POLSKA_MATURA_SUBJECTS, subjectDisplayLabel,
+  ALL_SUBJECTS, EGZAMIN_OSMOKLASISTY_SUBJECTS, POLSKA_MATURA_SUBJECTS, subjectDisplayLabel, subjectLabelsForTutor,
   groupSubjectsByCurriculum,
 } from '@/lib/subjects';
 import { amountForSlot } from '@/lib/payment';
@@ -57,6 +57,11 @@ function formatDDMM(dateStr: string): string {
 function formatWeekday(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long' });
+}
+function formatNextTime(key: string | undefined): string {
+  if (!key) return 'No open times';
+  const [date, time] = key.split(' ');
+  return `Next: ${formatDDMM(date)}, ${time}`;
 }
 function toMinutes(t: string): number {
   const [h, m] = t.split(':').map(Number);
@@ -114,6 +119,36 @@ export default function StudentBrowsePage() {
     return name ? normalizeTutorName(name) : null;
   });
 
+  // Each tutor's earliest bookable time ("yyyy-MM-dd HH:mm"), if any.
+  const nextTimeByTutor = useMemo(() => {
+    const now = new Date();
+    const next = new Map<string, string>();
+    const offer = (tutorId: string, date: string, startTime: string) => {
+      const key = `${date} ${startTime}`;
+      const current = next.get(tutorId);
+      if (!current || key < current) next.set(tutorId, key);
+    };
+    const allSlots = Object.values(state.slots);
+    for (const s of allSlots) {
+      if (s.status === 'free' && isFutureSlot(s, now)) offer(s.tutorId, s.date, s.startTime);
+    }
+    for (const w of Object.values(state.availabilityWindows)) {
+      const daySlots = allSlots.filter((s) => s.tutorId === w.tutorId && s.date === w.date);
+      for (let tm = toMinutes(w.startTime); tm + DURATION_OPTIONS[0] <= toMinutes(w.endTime); tm += WINDOW_STEP_MIN) {
+        const startTime = minutesToTime(tm);
+        const taken = daySlots.some((s) => {
+          const sStart = toMinutes(s.startTime);
+          return tm < sStart + s.durationMinutes && sStart < tm + DURATION_OPTIONS[0];
+        });
+        if (taken || !isFutureSlot({ date: w.date, startTime } as Slot, now)) continue;
+        offer(w.tutorId, w.date, startTime);
+        break;
+      }
+    }
+    return next;
+  }, [state.slots, state.availabilityWindows]);
+
+  // Tutors with open times come first, then the rest.
   const tutors = useMemo<User[]>(() =>
     Object.values(state.users)
       .filter((u) => u.role === 'tutor')
@@ -123,11 +158,13 @@ export default function StudentBrowsePage() {
           const bWanted = normalizeTutorName(b.name) === wantedTutor;
           if (aWanted !== bWanted) return aWanted ? -1 : 1;
         }
+        const aOpen = nextTimeByTutor.has(a.id);
+        if (aOpen !== nextTimeByTutor.has(b.id)) return aOpen ? -1 : 1;
         if (a.name === PINNED_TUTOR_NAME) return -1;
         if (b.name === PINNED_TUTOR_NAME) return 1;
         return a.name.localeCompare(b.name);
       }),
-    [state.users, wantedTutor]);
+    [state.users, wantedTutor, nextTimeByTutor]);
 
   useEffect(() => {
     if (tutors.length > 0) forgetTutor();
@@ -333,16 +370,10 @@ export default function StudentBrowsePage() {
   const [paymentInfo, setPaymentInfo] = useState<PaymentInfo | null>(null);
   const selectedTutor = selectedTutorId ? state.users[selectedTutorId] : undefined;
 
-  const bookingSubjectOptions = useMemo<string[]>(() => {
-    if (!selectedTutor) return [];
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const ts of selectedTutor.subjects) {
-      const label = subjectDisplayLabel(ts);
-      if (!seen.has(label)) { seen.add(label); out.push(label); }
-    }
-    return out;
-  }, [selectedTutor]);
+  const bookingSubjectOptions = useMemo<string[]>(
+    () => (selectedTutor ? subjectLabelsForTutor(selectedTutor) : []),
+    [selectedTutor]
+  );
 
   const previewSlot = useMemo(() => {
     if (!pendingBooking) return null;
@@ -375,6 +406,7 @@ export default function StudentBrowsePage() {
   const [selectedSlotIds, setSelectedSlotIds] = useState<Set<string>>(new Set());
   const [bundleDiscountCode, setBundleDiscountCode] = useState('');
   const [bundleDiscountError, setBundleDiscountError] = useState<string | null>(null);
+  const [bundleSubjects, setBundleSubjects] = useState<Record<string, string>>({});
   const [bundleSubmitting, setBundleSubmitting] = useState(false);
 
   const selectedSlots = useMemo<Slot[]>(
@@ -384,9 +416,12 @@ export default function StudentBrowsePage() {
     [selectedSlotIds, state.slots]
   );
   const selectedTotal = useMemo(
-    () => selectedSlots.reduce((sum, s) => sum + amountForSlot(s.durationMinutes, s.subject), 0),
-    [selectedSlots]
+    () => selectedSlots.reduce((sum, s) => sum + amountForSlot(s.durationMinutes, bundleSubjects[s.id] ?? null), 0),
+    [selectedSlots, bundleSubjects]
   );
+
+  // The subject sets the price, so every class in a bundle needs one.
+  const bundleSubjectsChosen = selectedSlots.every((s) => Boolean(bundleSubjects[s.id]));
 
   const toggleBundleMode = () => {
     if (!bundleMode && !bundleDiscountCode) {
@@ -400,6 +435,17 @@ export default function StudentBrowsePage() {
   };
 
   const toggleSlotSelection = (slotId: string) => {
+    if (!selectedSlotIds.has(slotId)) {
+      // Fill the subject in when there is only one, or it matches the filter.
+      const only = bookingSubjectOptions.length === 1 ? bookingSubjectOptions[0] : undefined;
+      const guess = only ?? bookingSubjectOptions.find((label) => label === subjectFilter);
+      setBundleSubjects((prev) => {
+        const next = { ...prev };
+        if (guess) next[slotId] = guess;
+        else delete next[slotId];
+        return next;
+      });
+    }
     setSelectedSlotIds((prev) => {
       const next = new Set(prev);
       if (next.has(slotId)) next.delete(slotId);
@@ -410,12 +456,12 @@ export default function StudentBrowsePage() {
   };
 
   const handleBundleCheckout = async () => {
-    if (!effectiveStudent || selectedSlotIds.size < MIN_BUNDLE_SIZE) return;
+    if (!effectiveStudent || selectedSlotIds.size < MIN_BUNDLE_SIZE || !bundleSubjectsChosen) return;
     setBundleSubmitting(true);
     setBundleDiscountError(null);
     try {
       const result = await bookSlotsBundle(
-        Array.from(selectedSlotIds),
+        selectedSlots.map((s) => ({ slotId: s.id, subject: bundleSubjects[s.id] })),
         effectiveStudent.id,
         bundleDiscountCode.trim() || undefined
       );
@@ -734,6 +780,13 @@ export default function StudentBrowsePage() {
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-semibold text-foreground">{tutor.name}</span>
+                            <span
+                              className={`block text-xs ${
+                                nextTimeByTutor.has(tutor.id) ? 'font-medium text-accent-foreground' : 'text-muted-foreground'
+                              }`}
+                            >
+                              {formatNextTime(nextTimeByTutor.get(tutor.id))}
+                            </span>
                             {labels.length > 0 && (
                               <span className={`block text-xs text-muted-foreground ${isSelected ? '' : 'truncate'}`}>
                                 {labels.join(' · ')}
@@ -811,8 +864,36 @@ export default function StudentBrowsePage() {
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {selectedSlotIds.size} session{selectedSlotIds.size === 1 ? '' : 's'} selected
-                    {selectedSlots.length > 0 ? ` · ${selectedTotal} PLN` : ''}
+                    {selectedSlots.length > 0 && bundleSubjectsChosen ? ` · ${selectedTotal} PLN` : ''}
                   </p>
+                  {selectedSlots.length > 0 && (
+                    <ul className="mt-3 space-y-3">
+                      {selectedSlots.map((s) => {
+                        const tutor = state.users[s.tutorId];
+                        const options = tutor ? subjectLabelsForTutor(tutor) : [];
+                        return (
+                          <li key={s.id} className="space-y-1">
+                            <p className="text-xs font-medium text-foreground">
+                              {formatDDMM(s.date)} at {s.startTime} · {tutor?.name}
+                            </p>
+                            <Select
+                              value={bundleSubjects[s.id] ?? null}
+                              onValueChange={(value) => { if (value) setBundleSubjects((prev) => ({ ...prev, [s.id]: value })); }}
+                            >
+                              <SelectTrigger className="w-full bg-background data-[size=default]:h-11 sm:data-[size=default]:h-8" aria-label="Subject for this session">
+                                <SelectValue placeholder="Choose a subject" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {options.map((label) => (
+                                  <SelectItem key={label} value={label}>{label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
               )}
 
@@ -998,10 +1079,13 @@ export default function StudentBrowsePage() {
           <div className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
             <div className="flex-1">
               <p className="text-sm font-medium text-foreground">
-                {selectedSlotIds.size} session{selectedSlotIds.size === 1 ? '' : 's'} · {selectedTotal} PLN
+                {selectedSlotIds.size} session{selectedSlotIds.size === 1 ? '' : 's'}{bundleSubjectsChosen ? ` · ${selectedTotal} PLN` : ''}
               </p>
               {selectedSlotIds.size < MIN_BUNDLE_SIZE && (
                 <p className="text-xs text-muted-foreground">Select at least {MIN_BUNDLE_SIZE} sessions to book as a bundle.</p>
+              )}
+              {selectedSlotIds.size >= MIN_BUNDLE_SIZE && !bundleSubjectsChosen && (
+                <p className="text-xs text-muted-foreground">Choose a subject for each session to see the price.</p>
               )}
               {bundleDiscountError && <p className="text-xs text-destructive">{bundleDiscountError}</p>}
             </div>
@@ -1013,7 +1097,7 @@ export default function StudentBrowsePage() {
               className="h-11 w-full text-base sm:h-9 sm:w-48 sm:text-sm"
             />
             <Button
-              disabled={selectedSlotIds.size < MIN_BUNDLE_SIZE || bundleSubmitting}
+              disabled={selectedSlotIds.size < MIN_BUNDLE_SIZE || !bundleSubjectsChosen || bundleSubmitting}
               onClick={() => void handleBundleCheckout()}
               className="h-11 sm:h-8 sm:shrink-0"
             >

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { sql } from '@/lib/db';
+import { WINDOW_DURATIONS, isWindowTimeFree } from '@/lib/window-availability';
+import { subjectLabelsForTutor } from '@/lib/subjects';
 import { rowToSlot, rowToNotification, rowToUser } from '@/lib/db-mappers';
 import { referenceCodeForSlot, amountForSlot, BANK_DETAILS, ADMIN_EMAIL } from '@/lib/payment';
 import { sendEmail } from '@/lib/email';
@@ -10,21 +12,6 @@ import { notifyLinkedParent } from '@/lib/parent-notify';
 import { parentBookingEmailHtml } from '@/lib/booking-complete';
 
 export const dynamic = 'force-dynamic';
-
-const ALLOWED_DURATIONS = [30, 60, 90, 120];
-
-function toMinutes(t: string): number {
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-}
-
-function labelsForUser(user: { subjects: { subject: string; detail: string | null }[] }): string[] {
-  return user.subjects.map((ts) => {
-    if (ts.subject === 'Other' && ts.detail) return ts.detail;
-    if (ts.subject === 'Egzamin ósmoklasisty' && ts.detail) return `Egzamin ósmoklasisty – ${ts.detail}`;
-    return ts.subject;
-  });
-}
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -57,7 +44,7 @@ export async function POST(req: Request) {
   if (typeof startTime !== 'string' || !/^\d{2}:\d{2}$/.test(startTime)) {
     return NextResponse.json({ error: 'invalid_start_time' }, { status: 400 });
   }
-  if (typeof durationMinutes !== 'number' || !ALLOWED_DURATIONS.includes(durationMinutes)) {
+  if (typeof durationMinutes !== 'number' || !WINDOW_DURATIONS.includes(durationMinutes)) {
     return NextResponse.json({ error: 'invalid_duration' }, { status: 400 });
   }
   if (subject !== undefined && subject !== null && typeof subject !== 'string') {
@@ -87,35 +74,12 @@ export async function POST(req: Request) {
 
   let normalizedSubject: string | null = null;
   if (typeof subject === 'string' && subject.trim().length > 0) {
-    if (labelsForUser(tutorUser).includes(subject.trim())) {
+    if (subjectLabelsForTutor(tutorUser).includes(subject.trim())) {
       normalizedSubject = subject.trim();
     }
   }
 
-  const reqStart = toMinutes(startTime);
-  const reqEnd = reqStart + durationMinutes;
-
-  const windowRows = await sql`
-    SELECT * FROM availability_windows WHERE tutor_id = ${tutorId} AND date = ${date}
-  `;
-  const fitsInWindow = windowRows.some((w) => {
-    const wStart = toMinutes(String(w.start_time).slice(0, 5));
-    const wEnd = toMinutes(String(w.end_time).slice(0, 5));
-    return reqStart >= wStart && reqEnd <= wEnd;
-  });
-  if (!fitsInWindow) {
-    return NextResponse.json({ error: 'not_available' }, { status: 409 });
-  }
-
-  const daySlots = await sql`
-    SELECT * FROM slots WHERE tutor_id = ${tutorId} AND date = ${date}
-  `;
-  const overlaps = daySlots.some((s) => {
-    const sStart = toMinutes(String(s.start_time).slice(0, 5));
-    const sEnd = sStart + Number(s.duration_minutes);
-    return reqStart < sEnd && sStart < reqEnd;
-  });
-  if (overlaps) {
+  if (!(await isWindowTimeFree(tutorId, date, startTime, durationMinutes))) {
     return NextResponse.json({ error: 'not_available' }, { status: 409 });
   }
 

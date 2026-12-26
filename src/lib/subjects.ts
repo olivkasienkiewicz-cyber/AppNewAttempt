@@ -174,6 +174,12 @@ export function subjectDisplayLabel(ts: { subject: string; detail: string | null
   if (ts.subject === 'Language Classes' && ts.detail) return `Language Classes – ${ts.detail}`;
   return ts.subject;
 }
+// Every label a class with this tutor can be booked under. The booking page
+// sends one of these and the booking routes accept only these, so both sides
+// must use this same list.
+export function subjectLabelsForTutor(user: { subjects: { subject: string; detail: string | null }[] }): string[] {
+  return Array.from(new Set(user.subjects.map(subjectDisplayLabel)));
+}
 export type TutorSubject = {
   subject: string;
   level: string | null;

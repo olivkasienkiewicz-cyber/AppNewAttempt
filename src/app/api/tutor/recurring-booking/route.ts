@@ -1,20 +1,12 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { sql } from '@/lib/db';
+import { subjectLabelsForTutor } from '@/lib/subjects';
 import { rowToSlot, rowToUser } from '@/lib/db-mappers';
 import { sendEmail } from '@/lib/email';
 import { randomUUID } from 'crypto';
 
 const RECURRING_WEEKS = 12;
-
-function labelsForUser(user: { subjects: { subject: string; detail: string | null }[] }): string[] {
-  return user.subjects.map((ts) => {
-    if (ts.subject === 'Other' && ts.detail) return ts.detail;
-    if (ts.subject === 'Egzamin ósmoklasisty' && ts.detail) return `Egzamin ósmoklasisty – ${ts.detail}`;
-    if (ts.subject === 'Polska Matura' && ts.detail) return `Polska Matura – ${ts.detail}`;
-    return ts.subject;
-  });
-}
 
 function addDaysToDateString(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number);
@@ -82,7 +74,7 @@ export async function POST(req: Request) {
 
   let normalizedSubject: string | null = null;
   if (typeof subject === 'string' && subject.trim().length > 0) {
-    if (labelsForUser(tutorUser).includes(subject.trim())) {
+    if (subjectLabelsForTutor(tutorUser).includes(subject.trim())) {
       normalizedSubject = subject.trim();
     }
   }

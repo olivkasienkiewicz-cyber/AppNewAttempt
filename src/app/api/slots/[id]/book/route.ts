@@ -1,17 +1,10 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { sql } from '@/lib/db';
+import { subjectLabelsForTutor } from '@/lib/subjects';
 import { rowToSlot, rowToUser } from '@/lib/db-mappers';
 import { isSelfOrLinkedParent } from '@/lib/parent-access';
 import { completeBooking } from '@/lib/booking-complete';
-
-function labelsForUser(user: { subjects: { subject: string; detail: string | null }[] }): string[] {
-  return user.subjects.map((ts) => {
-    if (ts.subject === 'Other' && ts.detail) return ts.detail;
-    if (ts.subject === 'Egzamin ósmoklasisty' && ts.detail) return `Egzamin ósmoklasisty – ${ts.detail}`;
-    return ts.subject;
-  });
-}
 
 export async function POST(
   req: Request,
@@ -53,7 +46,7 @@ export async function POST(
     const tutorRows = await sql`SELECT * FROM users WHERE id = ${preRows[0].tutor_id}`;
     if (tutorRows[0]) {
       const tutorUser = rowToUser(tutorRows[0]);
-      if (labelsForUser(tutorUser).includes(subject.trim())) {
+      if (subjectLabelsForTutor(tutorUser).includes(subject.trim())) {
         normalizedSubject = subject.trim();
       }
     }

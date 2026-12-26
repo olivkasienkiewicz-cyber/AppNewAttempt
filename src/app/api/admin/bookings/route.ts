@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { sql } from '@/lib/db';
+import { subjectLabelsForTutor } from '@/lib/subjects';
 import { rowToSlot, rowToUser } from '@/lib/db-mappers';
 import { ADMIN_EMAIL } from '@/lib/payment';
 import { completeBooking } from '@/lib/booking-complete';
@@ -11,15 +12,6 @@ import { randomUUID } from 'crypto';
 const MAX_REPEAT_WEEKS = 26;
 
 export const dynamic = 'force-dynamic';
-
-function labelsForUser(user: { subjects: { subject: string; detail: string | null }[] }): string[] {
-  return user.subjects.map((ts) => {
-    if (ts.subject === 'Other' && ts.detail) return ts.detail;
-    if (ts.subject === 'Egzamin ósmoklasisty' && ts.detail) return `Egzamin ósmoklasisty – ${ts.detail}`;
-    if (ts.subject === 'Polska Matura' && ts.detail) return `Polska Matura – ${ts.detail}`;
-    return ts.subject;
-  });
-}
 
 function toMinutes(t: string): number {
   const [h, m] = t.split(':').map(Number);
@@ -104,7 +96,7 @@ export async function POST(req: Request) {
   // The subject decides the price, so it must be one the tutor actually
   // teaches (the form only offers those) rather than silently falling back.
   const normalizedSubject = subject.trim();
-  if (!labelsForUser(rowToUser(tutorRow)).includes(normalizedSubject)) {
+  if (!subjectLabelsForTutor(rowToUser(tutorRow)).includes(normalizedSubject)) {
     return NextResponse.json({ error: 'subject_not_taught_by_tutor' }, { status: 400 });
   }
 

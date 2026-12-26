@@ -433,15 +433,19 @@ type BookSlotsBundleSuccess = {
 type BookSlotsBundleFailure = { error: 'slots_not_available' };
 type BookSlotsBundleResult = BookSlotsBundleSuccess | BookSlotsBundleFailure;
 
+export type BundleItem =
+  | { slotId: string; subject: string }
+  | { tutorId: string; date: string; startTime: string; durationMinutes: number; subject: string };
+
 export async function bookSlotsBundle(
-  slotIds: string[],
+  items: BundleItem[],
   studentId: string,
   discountCode?: string
 ): Promise<BookSlotsBundleResult> {
   try {
     const result = await api<BookSlotsBundleSuccess>('/api/bookings/bundle', {
       method: 'POST',
-      body: JSON.stringify({ slotIds, studentId, discountCode }),
+      body: JSON.stringify({ items, studentId, discountCode }),
     });
     const nextSlots = { ...snapshot.slots };
     for (const slot of result.slots) nextSlots[slot.id] = slot;
